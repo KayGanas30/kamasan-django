@@ -1,0 +1,180 @@
+﻿import io
+import pathlib
+import tempfile
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+from docx import Document
+from openpyxl import load_workbook
+
+from studio.models import Manuskrip, PolRegulasi, SidPerkara
+from studio.services import analitik, cepat, kemiripan, manuskrip as ms
+
+
+class CepatTest(TestCase):
+    def test_pecah_bagian(self):
+        teks = ("ABSTRAK\nRingkasan penelitian.\n\nPENDAHULUAN\nLatar belakang masalah.\n\n"
+                "METODE\nWawancara.\n\nKESIMPULAN\nIzin dicabut.")
+        d = cepat.pecah(teks)
+        self.assertIn("Abstract", d)
+        self.assertIn("Introduction", d)
+        self.assertIn("Methods", d)
+        self.assertIn("Ringkasan", d["Abstract"])
+
+    def test_tanpa_judul_aman(self):
+        self.assertEqual(list(cepat.pecah("Teks biasa tanpa judul.")), ["Introduction"])
+
+    def test_kata_kunci(self):
+        self.assertEqual(cepat.kata_kunci_dari("Kata kunci: adat; ulayat"), "adat; ulayat")
+
+
+class ManuskripTest(TestCase):
+    def test_bagian_dan_profil(self):
+        self.assertEqual(len(ms.BAGIAN), 7)
+        self.assertEqual(ms.PROFIL["pena"]["font"], "Book Antiqua")
+        self.assertEqual(ms.PROFIL["pena"]["abstrak_maks"], 150)
+        self.assertEqual(ms.PROFIL["ijmmu"]["abstrak_maks"], 300)
+
+    def test_docx_pdf_xlsx(self):
+        isi = {"Abstract": "This study examines legal pluralism."}
+        d = ms.docx_bytes("Judul", "Q1", isi, "en", "fh")
+        p = ms.pdf_bytes("Judul", "Q1", isi, "en")
+        x = ms.xlsx_bytes("kasus,nilai\nA,10\nB,20\n")
+        self.assertEqual(d[:2], b"PK")
+        self.assertEqual(p[:4], b"%PDF")
+        self.assertTrue(x[:2] == b"PK")
+        wb = load_workbook(io.BytesIO(x))
+        self.assertIn("Statistik", wb.sheetnames)
+        self.assertTrue(str(wb["Statistik"].cell(row=2, column=2).value).startswith("="))
+
+    def test_docx_pena_book_antiqua(self):
+        doc = Document(io.BytesIO(ms.docx_bytes("J", "Pena", {"Abstract": "x"}, "en", "pena")))
+        self.assertEqual(doc.styles["Normal"].font.name, "Book Antiqua")
+        self.assertEqual(doc.styles["Normal"].font.size.pt, 12)
+
+    def test_kepatuhan(self):
+        l = ms.periksa_kepatuhan("Hak Ulayat dan Izin Tambang", "kata " * 120, "a; b; c", 4000, "pena")
+        self.assertGreaterEqual(l["persen"], 75)
+        g = ms.periksa_kepatuhan("Judul", "kata " * 200, "", 1000, "pena")
+        self.assertLess(g["persen"], 60)
+
+
+class AnalitikTest(TestCase):
+    def test_fpic(self):
+        h = analitik.skor_fpic({"Informasi awal": "selesai", "Konsultasi": "selesai"})
+        self.assertEqual(h["persen"], 40.0)
+
+    def test_dampak(self):
+        h = analitik.analisis_dampak("Izin tambang mencakup tanah ulayat, hutan adat, dan memaksa relokasi kampung tanpa ganti rugi.")
+        self.assertEqual(h["skor"], 84)
+        self.assertEqual(h["status"], "risiko tinggi")
+
+    def test_naskah(self):
+        data = {"judul": "Hak Ulayat", "abstrak": "kata " * 200, "pendahuluan": "kata " * 700,
+                "metode": "kata " * 500, "hasil": "kata " * 900, "pembahasan": "kata " * 800,
+                "kesimpulan": "kata " * 200}
+        self.assertEqual(analitik.nilai_naskah(data)["skor"], 100.0)
+
+    def test_sitasi(self):
+        s = analitik.periksa_sitasi("Sudiyono. 2021. Hukum Adat. doi:10.1/x\nTanpa tahun. Laporan.")
+        self.assertEqual(s["jumlah"], 2)
+        self.assertEqual(len(s["tanpa_tahun"]), 1)
+
+    def test_sinkron(self):
+        a = SimpleNamespace(judul="Perlindungan Adat", ringkasan="wajib melindungi adat")
+        b = SimpleNamespace(judul="Izin Tambang", ringkasan="memberi izin, mengabaikan adat")
+        hasil = analitik.sinkron_regulasi([a, b])
+        self.assertEqual(hasil[0]["status"], "bertentangan")
+
+    def test_simulasi(self):
+        args = [SimpleNamespace(pihak="Penggugat", jenis="bukti", bobot=5),
+                SimpleNamespace(pihak="Tergugat", jenis="bantahan", bobot=2)]
+        pres = [SimpleNamespace(amar="Mengabulkan", skor=0)]
+        h = analitik.simulasi(args, pres)
+        self.assertEqual(h["skenario"][0]["peluang"], 78.8)
+
+
+class KemiripanTest(TestCase):
+    def test_tinggi_untuk_teks_sama(self):
+        m = Manuskrip.objects.create(judul="Sumber")
+        teks = ("Masyarakat adat Kamasan menolak izin tambang di tanah ulayat karena tidak ada "
+                "musyawarah dan ganti rugi layak. ") * 4
+        from studio.models import ManuskripBagian
+        ManuskripBagian.objects.create(manuskrip=m, nama="Abstract", isi=teks)
+        self.assertGreater(kemiripan.periksa(teks)["persen"], 80)
+
+    def test_rendah_untuk_teks_berbeda(self):
+        teks = ("Penelitian menguji pengaruh suhu terhadap pertumbuhan bakteri pada media kultur "
+                "laboratorium dengan metode spektrofotometri. ") * 3
+        self.assertLess(kemiripan.periksa(teks)["persen"], 15)
+
+
+class HalamanTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="staf", password="x", is_staff=True, is_superuser=True)
+        self.user.is_staff = True
+        self.user.is_superuser = True
+        self.user.save()
+        self.client.force_login(self.user)
+
+    def test_semua_halaman(self):
+        for p in ["/studio/", "/studio/mulai/", "/studio/manuskrip/", "/studio/kemiripan/",
+                  "/studio/template/", "/studio/jurnal/", "/studio/politik/", "/studio/adat/",
+                  "/studio/sidang/", "/studio/cerdas/", "/studio/online/", "/studio/pantau/"]:
+            self.assertEqual(self.client.get(p).status_code, 200, p)
+        self.assertEqual(self.client.get("/studio/template/pena/docx/").content[:2], b"PK")
+
+    def test_alur_mulai_cepat(self):
+        teks = "ABSTRAK\n" + "kata " * 120 + "\nPENDAHULUAN\n" + "isi " * 300 + "\nKESIMPULAN\nSelesai."
+        r = self.client.post("/studio/mulai/", {"judul": "Uji", "profil": "pena", "naskah": teks,
+                                                "data_csv": "a,b\n1,2\n3,4"})
+        self.assertEqual(r.status_code, 302)
+        m = Manuskrip.objects.get(judul="Uji")
+        self.assertGreaterEqual(m.bagian.count(), 3)
+        h = self.client.get(f"/studio/mulai/{m.pk}/")
+        self.assertContains(h, "Kepatuhan")
+        for fmt in ("docx", "pdf", "xlsx"):
+            self.assertEqual(self.client.get(f"/studio/manuskrip/{m.pk}/ekspor/{fmt}/en/").status_code, 200)
+
+    def test_politik_konflik(self):
+        self.client.post("/studio/politik/", {"aksi": "regulasi", "jenis": "UU", "judul": "Perlindungan Adat",
+                                              "ringkasan": "wajib melindungi adat"})
+        self.client.post("/studio/politik/", {"aksi": "regulasi", "jenis": "PERDA", "judul": "Izin Tambang",
+                                              "ringkasan": "memberi izin, mengabaikan adat"})
+        self.assertEqual(PolRegulasi.objects.count(), 2)
+        self.assertContains(self.client.get("/studio/politik/"), "bertentangan")
+
+    def test_sidang_simulasi(self):
+        self.client.post("/studio/sidang/", {"aksi": "perkara", "nomor": "1/2026", "judul": "Ulayat"})
+        p = SidPerkara.objects.first()
+        self.client.post("/studio/sidang/", {"aksi": "argumen", "perkara_id": p.pk, "pihak": "Penggugat",
+                                             "jenis": "bukti", "isi": "peta", "bobot": 5})
+        r = self.client.post("/studio/sidang/", {"aksi": "simulasi", "perkara_id": p.pk})
+        self.assertContains(r, "dikabulkan")
+
+    @patch("studio.views_extra.ai.ai_tanya")
+    def test_tulis_dan_terjemah(self, ai_palsu):
+        ai_palsu.return_value = {"ok": True, "jawaban": "Teks akademik.", "model": "uji"}
+        m = Manuskrip.objects.create(judul="AI", profil="fh")
+        self.client.post(f"/studio/manuskrip/{m.pk}/bagian/0/", {"provider": "lokal"})
+        self.client.post(f"/studio/manuskrip/{m.pk}/terjemah/0/zh/", {"provider": "lokal"})
+        self.assertEqual(m.terjemahan.filter(lang="zh").count(), 1)
+
+    def test_cerdas_indeks(self):
+        tmp = tempfile.mkdtemp()
+        pathlib.Path(tmp, "a.txt").write_text("Masyarakat adat menolak izin tambang di tanah ulayat. " * 8,
+                                             encoding="utf-8")
+        r = self.client.post("/studio/cerdas/", {"aksi": "indeks", "folder": tmp})
+        self.assertContains(r, "berkas")
+
+    def test_online_toggle_dan_ping(self):
+        self.assertContains(self.client.get("/studio/online/"), "MATI")
+        self.client.post("/studio/online/", {"aksi": "sakelar"})
+        self.assertContains(self.client.get("/studio/online/"), "MENYALA")
+        from django.test import Client
+        self.assertEqual(Client().post("/studio/api/ping/", data='{"nama":"laptop","user":"uji"}',
+                                       content_type="application/json").status_code, 200)
+        self.assertContains(self.client.get("/studio/pantau/"), "Pengguna Terpantau")
+
