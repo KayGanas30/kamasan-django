@@ -1,0 +1,13 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Politik &amp; Sinkronisasi</h1>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="regulasi">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+<div><label>Jenis</label><select name="jenis"><option>UU</option><option>PP</option><option selected>PERDA</option></select></div>
+<div><label>Nomor</label><input name="nomor"></div><div><label>Tahun</label><input name="tahun"></div></div>
+<label>Judul</label><input name="judul" required><label>Ringkasan</label><textarea name="ringkasan" rows="2"></textarea>
+<div style="margin-top:8px"><button type="submit">Simpan Peraturan</button></div></form>
+{% if regulasi %}<table style="margin-top:10px"><tr><th>Jenis</th><th>No</th><th>Judul</th></tr>
+{% for r in regulasi %}<tr><td>{{ r.jenis }}</td><td>{{ r.nomor }}/{{ r.tahun }}</td><td>{{ r.judul }}</td></tr>{% endfor %}</table>{% endif %}</div>
+<div class="card"><h2>Konflik</h2><table><tr><th>A</th><th>B</th><th>Status</th><th>Mirip</th></tr>
+{% for k in konflik %}<tr><td>{{ k.a.judul }}</td><td>{{ k.b.judul }}</td><td class="bad">{{ k.status }}</td><td>{{ k.mirip }}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">Tidak ada konflik.</td></tr>{% endfor %}</table></div>{% endblock %}

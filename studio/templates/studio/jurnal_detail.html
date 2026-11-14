@@ -1,0 +1,8 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>{{ n.judul }}</h1><p class="muted">Skor kelengkapan: <b>{{ nilai.skor }}%</b></p>
+<table><tr><th>Bagian</th><th>Kata</th><th>Status</th></tr>
+{% for b in nilai.bagian %}<tr><td>{{ b.bagian }}</td><td>{{ b.kata }}</td><td>{{ b.status }}</td></tr>{% endfor %}</table>
+<form method="post" action="/studio/jurnal/{{ n.pk }}/ai/" style="margin-top:10px">{% csrf_token %}
+<select name="provider"><option value="lokal">Lokal</option><option value="deepseek">DeepSeek</option></select>
+<button type="submit">Kerangka IMRaD (AI)</button></form>
+<p><a href="/studio/jurnal/">← Kembali</a></p></div>{% endblock %}

@@ -1,0 +1,16 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Mode Online</h1>
+<p class="muted">Saat menyala, aplikasi mencari di internet lalu meminta DeepSeek menganalisis. Saat mati, tidak ada permintaan keluar.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="sakelar">
+<button type="submit">{% if aktif %}Matikan{% else %}Nyalakan{% endif %} Mode Online</button>
+<span class="{% if aktif %}ok{% else %}muted{% endif %}">Status: {% if aktif %}MENYALA{% else %}MATI{% endif %}</span></form>
+<p class="muted">DeepSeek: {% if deepseek.aktif %}<span class="ok">kunci tersedia</span>{% else %}<span class="warn">{{ deepseek.pesan }}</span>{% endif %}</p></div>
+{% if aktif %}<div class="card"><h2>Cari &amp; Analisis</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="cari">
+<label>Pertanyaan</label><input name="q" required>
+<select name="provider"><option value="deepseek">DeepSeek</option><option value="lokal">Lokal</option></select>
+<div style="margin-top:8px"><button type="submit">Cari</button></div></form>
+{% if jawaban %}{% if jawaban.ok %}<pre style="white-space:pre-wrap;background:#FFFDF8;padding:12px;border-radius:8px">{{ jawaban.jawaban }}</pre>
+{% else %}<p class="bad">{{ jawaban.pesan }}</p>{% endif %}{% endif %}
+{% if hasil %}<table style="margin-top:10px"><tr><th>Judul</th><th>URL</th></tr>
+{% for h in hasil %}<tr><td>{{ h.judul }}</td><td><a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.url|truncatechars:60 }}</a></td></tr>{% endfor %}</table>{% endif %}</div>{% endif %}{% endblock %}

@@ -1,0 +1,5 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Hasil AI</h1>
+{% if hasil.ok %}<p class="muted">Model: {{ hasil.model }}</p><pre style="white-space:pre-wrap;background:#FFFDF8;padding:12px;border-radius:8px">{{ hasil.jawaban }}</pre>
+{% else %}<p class="bad">{{ hasil.pesan }}</p>{% endif %}
+<p><a href="/studio/jurnal/{{ n.pk }}/">← Kembali</a></p></div>{% endblock %}

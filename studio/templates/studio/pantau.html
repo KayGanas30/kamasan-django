@@ -1,0 +1,14 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Pemantauan</h1>
+<p class="muted">Hubungkan laptop dosen ke server admin. Bila tidak diaktifkan, aplikasi tetap berjalan penuh secara lokal.</p>
+<form method="post">{% csrf_token %}
+<label>URL server admin</label><input name="hub_url" value="{{ konfig.url }}" placeholder="http://ip-server:8000">
+<label>Token</label><input name="hub_token" value="{{ konfig.token }}">
+<label><input type="checkbox" name="hub_aktif" style="width:auto" {% if konfig.aktif %}checked{% endif %}> Aktifkan pemantauan</label>
+<div style="margin-top:10px"><button type="submit">Simpan</button>
+<button type="submit" name="kirim" value="1">Kirim Ping Sekarang</button></div></form>
+{% if kirim %}<p class="{% if kirim.ok %}ok{% else %}bad{% endif %}">{{ kirim.ok|yesno:"Terkirim,Gagal" }} {{ kirim.pesan|default:"" }}</p>{% endif %}</div>
+<div class="card"><h2>Pengguna Terpantau ({{ pings|length }})</h2>
+<table><tr><th>Laptop</th><th>Pengguna</th><th>Versi</th><th>IP</th><th>Waktu</th></tr>
+{% for p in pings %}<tr><td>{{ p.nama }}</td><td>{{ p.user }}</td><td>{{ p.versi }}</td><td>{{ p.ip }}</td><td>{{ p.dibuat|date:"d/m H:i" }}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">Belum ada ping masuk.</td></tr>{% endfor %}</table></div>{% endblock %}

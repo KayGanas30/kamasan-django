@@ -121,3 +121,81 @@ class ManuskripTerjemahan(models.Model):
 
     class Meta:
         unique_together = ("manuskrip", "lang", "nama")
+
+class PolPeristiwa(models.Model):
+    tanggal = models.CharField(max_length=20)
+    isu = models.CharField(max_length=255)
+    aktor = models.CharField(max_length=150, blank=True)
+    jenis = models.CharField(max_length=30, blank=True)
+    dampak = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "pol_peristiwa"
+
+
+class AdatDampak(models.Model):
+    kebijakan = models.TextField()
+    wilayah = models.CharField(max_length=150, blank=True)
+    skor = models.FloatField(default=0)
+    rincian = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "adat_dampak"
+
+
+class AdatFpic(models.Model):
+    proyek = models.CharField(max_length=255)
+    wilayah = models.CharField(max_length=150, blank=True)
+    langkah = models.TextField(default="{}")
+
+    class Meta:
+        db_table = "adat_fpic"
+
+
+class AIBerkas(models.Model):
+    path = models.CharField(max_length=500, unique=True)
+    judul = models.CharField(max_length=255)
+    ekstensi = models.CharField(max_length=10, blank=True)
+    ukuran = models.BigIntegerField(default=0)
+    dibuat = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "studio_ai_berkas"
+
+
+class AIPotongan(models.Model):
+    berkas = models.ForeignKey(AIBerkas, on_delete=models.CASCADE, related_name="potongan")
+    urut = models.IntegerField(default=0)
+    teks = models.TextField()
+
+    class Meta:
+        db_table = "studio_ai_potongan"
+
+
+class ClientPing(models.Model):
+    nama = models.CharField(max_length=150, blank=True)
+    user = models.CharField(max_length=100, blank=True)
+    versi = models.CharField(max_length=30, blank=True)
+    ip = models.CharField(max_length=60, blank=True)
+    dibuat = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "studio_client_ping"
+        ordering = ["-id"]
+
+
+class Pengaturan(models.Model):
+    kunci = models.CharField(max_length=60, unique=True)
+    nilai = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "studio_pengaturan"
+
+    @classmethod
+    def ambil(cls, kunci, bawaan=""):
+        row = cls.objects.filter(kunci=kunci).first()
+        return row.nilai if row else bawaan
+
+    @classmethod
+    def setel(cls, kunci, nilai):
+        cls.objects.update_or_create(kunci=kunci, defaults={"nilai": nilai})

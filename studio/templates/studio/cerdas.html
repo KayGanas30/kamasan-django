@@ -1,0 +1,17 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Kecerdasan Lokal</h1>
+<p class="muted">Indeks: {{ n_berkas }} berkas · {{ n_potongan }} potongan. Lokal: {% if ai_lokal.aktif %}<span class="ok">aktif</span>{% else %}<span class="warn">belum</span>{% endif %}
+· DeepSeek: {% if ai_deepseek.aktif %}<span class="ok">aktif</span>{% else %}<span class="warn">belum</span>{% endif %}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="indeks">
+<label>Folder</label><input name="folder" placeholder="C:\Users\...\Documents">
+<div style="margin-top:8px"><button type="submit">Indeks Folder</button></div></form>
+{% if info %}{% if info.ok %}<p class="ok">{{ info.berkas }} berkas · {{ info.potongan }} potongan</p>{% else %}<p class="bad">{{ info.pesan }}</p>{% endif %}{% endif %}</div>
+<div class="card"><h2>Tanya</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="tanya">
+<label>Pertanyaan</label><textarea name="pertanyaan" rows="3" required></textarea>
+<select name="provider"><option value="lokal">Lokal</option><option value="deepseek">DeepSeek</option></select>
+<div style="margin-top:8px"><button type="submit">Tanya</button></div></form>
+{% if hasil %}{% if hasil.ok %}<pre style="white-space:pre-wrap;background:#FFFDF8;padding:12px;border-radius:8px">{{ hasil.jawaban }}</pre>
+{% else %}<p class="bad">{{ hasil.pesan }}</p>{% endif %}{% endif %}
+{% for k in konteks %}<div style="border-left:3px solid #9C640C;background:#F1F5F9;padding:8px;border-radius:6px;margin:6px 0;font-size:13px"><b>{{ k.judul }}</b> · {{ k.skor }}<br>{{ k.teks|truncatechars:200 }}</div>{% endfor %}</div>{% endblock %}
+

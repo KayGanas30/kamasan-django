@@ -1,5 +1,7 @@
-﻿from django.urls import path
+from django.urls import path
+
 from . import views
+from . import views_extra as ve
 
 app_name = "studio"
 
@@ -12,7 +14,18 @@ urlpatterns = [
     path("manuskrip/<int:pk>/simpan/", views.simpan, name="manuskrip_simpan"),
     path("manuskrip/<int:pk>/bagian/<int:idx>/", views.tulis_bagian, name="manuskrip_bagian"),
     path("manuskrip/<int:pk>/ekspor/<str:fmt>/<str:lang>/", views.ekspor, name="manuskrip_ekspor"),
+    path("manuskrip/<int:pk>/terjemah/<int:idx>/<str:lang>/", ve.terjemah_bagian, name="terjemah"),
     path("kemiripan/", views.kemiripan_view, name="kemiripan"),
     path("template/", views.template, name="template"),
     path("template/<str:kode>/docx/", views.template_docx, name="template_docx"),
+    path("jurnal/", ve.jurnal, name="jurnal"),
+    path("jurnal/<int:pk>/", ve.jurnal_detail, name="jurnal_detail"),
+    path("jurnal/<int:pk>/ai/", ve.jurnal_ai, name="jurnal_ai"),
+    path("politik/", ve.politik, name="politik"),
+    path("adat/", ve.adat, name="adat"),
+    path("sidang/", ve.sidang, name="sidang"),
+    path("cerdas/", ve.cerdas_view, name="cerdas"),
+    path("online/", ve.online_view, name="online"),
+    path("pantau/", ve.pantau_view, name="pantau"),
+    path("api/ping/", ve.api_ping, name="api_ping"),
 ]

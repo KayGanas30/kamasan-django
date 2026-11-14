@@ -1,0 +1,22 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Pendukung Keputusan Sidang</h1>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="perkara">
+<label>Nomor</label><input name="nomor"><label>Judul</label><input name="judul" required>
+<label>Pokok</label><textarea name="pokok" rows="2"></textarea>
+<div style="margin-top:8px"><button type="submit">Simpan Perkara</button></div></form>
+{% if perkara %}<table style="margin-top:10px"><tr><th>ID</th><th>Nomor</th><th>Judul</th></tr>
+{% for p in perkara %}<tr><td>{{ p.pk }}</td><td>{{ p.nomor }}</td><td>{{ p.judul }}</td></tr>{% endfor %}</table>{% endif %}</div>
+<div class="card"><h2>Argumen</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="argumen">
+<label>ID perkara</label><input name="perkara_id" type="number" required>
+<label>Pihak</label><select name="pihak"><option>Penggugat</option><option>Tergugat</option></select>
+<label>Jenis</label><select name="jenis"><option>dalil</option><option>bantahan</option><option>bukti</option></select>
+<label>Bobot 1-5</label><input name="bobot" type="number" value="3" min="1" max="5">
+<label>Isi</label><textarea name="isi" rows="2" required></textarea>
+<div style="margin-top:8px"><button type="submit">Tambah</button></div></form></div>
+<div class="card"><h2>Simulasi</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="simulasi">
+<label>ID perkara</label><input name="perkara_id" type="number" required>
+<div style="margin-top:8px"><button type="submit">Jalankan</button></div></form>
+{% if hasil %}<p>{{ hasil.perkara.judul }} — dikabulkan <b>{{ hasil.skenario.0.peluang }}%</b></p>
+<p class="muted">Indikatif, bukan prediksi putusan.</p>{% endif %}</div>{% endblock %}

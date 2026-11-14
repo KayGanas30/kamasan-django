@@ -1,0 +1,13 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Jurnal</h1>
+<form method="post">{% csrf_token %}<label>Judul</label><input name="judul" required>
+<label>Abstrak</label><textarea name="abstrak" rows="3"></textarea>
+<label>Pendahuluan</label><textarea name="pendahuluan" rows="3"></textarea>
+<label>Metode</label><textarea name="metode" rows="2"></textarea>
+<label>Hasil</label><textarea name="hasil" rows="2"></textarea>
+<label>Pembahasan</label><textarea name="pembahasan" rows="2"></textarea>
+<label>Kesimpulan</label><textarea name="kesimpulan" rows="2"></textarea>
+<div style="margin-top:10px"><button type="submit">Simpan</button></div></form></div>
+<div class="card"><h2>Naskah</h2><table><tr><th>Judul</th><th></th></tr>
+{% for n in daftar %}<tr><td>{{ n.judul }}</td><td><a href="/studio/jurnal/{{ n.pk }}/">Buka</a></td></tr>{% empty %}<tr><td colspan="2" class="muted">Belum ada.</td></tr>{% endfor %}
+</table></div>{% endblock %}

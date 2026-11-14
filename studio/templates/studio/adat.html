@@ -1,0 +1,24 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Masyarakat Adat</h1>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="istilah">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+<div><label>Istilah</label><input name="istilah" required></div><div><label>Makna</label><input name="makna"></div>
+<div><label>Kategori</label><input name="kategori" value="umum"></div></div>
+<div style="margin-top:8px"><button type="submit">Tambah Istilah</button></div></form>
+{% if istilah %}<table style="margin-top:10px"><tr><th>Istilah</th><th>Makna</th></tr>
+{% for i in istilah %}<tr><td>{{ i.istilah }}</td><td>{{ i.makna }}</td></tr>{% endfor %}</table>{% endif %}</div>
+<div class="card"><h2>Dampak Kebijakan</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="dampak">
+<label>Teks kebijakan</label><textarea name="kebijakan" rows="3" required></textarea>
+<label>Wilayah</label><input name="wilayah">
+<div style="margin-top:8px"><button type="submit">Hitung</button></div></form>
+{% if hasil %}<p>Skor: <b>{{ hasil.skor }}</b> — {{ hasil.status }}</p>
+<table><tr><th>Hak</th><th>Tingkat</th></tr>{% for r in hasil.rincian %}<tr><td>{{ r.hak }}</td><td>{{ r.tingkat }}</td></tr>{% endfor %}</table>
+<ul>{% for s in hasil.saran %}<li class="muted">{{ s }}</li>{% endfor %}</ul>{% endif %}</div>
+<div class="card"><h2>FPIC</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="fpic">
+<label>Proyek</label><input name="proyek" required><label>Wilayah</label><input name="wilayah">
+{% for l in langkah %}<label>{{ l }}</label><select name="fpic_{{ forloop.counter0 }}"><option value="belum">belum</option><option value="proses">proses</option><option value="selesai">selesai</option></select>{% endfor %}
+<div style="margin-top:8px"><button type="submit">Simpan</button></div></form>
+{% if proyek %}<table style="margin-top:10px"><tr><th>Proyek</th><th>%</th><th>Status</th></tr>
+{% for p in proyek %}<tr><td>{{ p.obj.proyek }}</td><td>{{ p.persen }}</td><td>{{ p.status }}</td></tr>{% endfor %}</table>{% endif %}</div>{% endblock %}
