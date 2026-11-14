@@ -1,0 +1,123 @@
+﻿from django.db import models
+
+
+class StudioRiwayat(models.Model):
+    judul = models.CharField(max_length=255)
+    jumlah_kalimat = models.IntegerField(default=0)
+    jumlah_kata = models.IntegerField(default=0)
+    konsep = models.TextField(default="[]")
+    relasi = models.TextField(default="[]")
+    dibuat = models.CharField(max_length=50, blank=True)
+
+    class Meta:
+        db_table = "studio_riwayat"
+
+
+class JurnalNaskah(models.Model):
+    judul = models.CharField(max_length=255)
+    abstrak = models.TextField(blank=True)
+    isi = models.TextField(blank=True)
+    skor = models.FloatField(default=0)
+    dibuat = models.CharField(max_length=50, blank=True)
+
+    class Meta:
+        db_table = "jurnal_naskah"
+
+
+class JurnalProfil(models.Model):
+    nama = models.CharField(max_length=150)
+    scope = models.CharField(max_length=255, blank=True)
+    kuartil = models.CharField(max_length=20, blank=True)
+    apc = models.CharField(max_length=50, blank=True)
+    minggu = models.CharField(max_length=20, blank=True)
+    url = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = "jurnal_profil"
+
+
+class PolRegulasi(models.Model):
+    jenis = models.CharField(max_length=20)
+    nomor = models.CharField(max_length=50, blank=True)
+    tahun = models.CharField(max_length=10, blank=True)
+    judul = models.CharField(max_length=255)
+    ringkasan = models.TextField(blank=True)
+    status = models.CharField(max_length=30, blank=True)
+
+    class Meta:
+        db_table = "pol_regulasi"
+
+
+class AdatIstilah(models.Model):
+    istilah = models.CharField(max_length=100)
+    makna = models.CharField(max_length=255, blank=True)
+    kategori = models.CharField(max_length=50, blank=True)
+
+    class Meta:
+        db_table = "adat_istilah"
+
+
+class SidPerkara(models.Model):
+    nomor = models.CharField(max_length=100, blank=True)
+    judul = models.CharField(max_length=255)
+    pokok = models.TextField(blank=True)
+    pasal = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        db_table = "sid_perkara"
+
+
+class SidArgumen(models.Model):
+    perkara_id = models.IntegerField()
+    pihak = models.CharField(max_length=30)
+    jenis = models.CharField(max_length=30)
+    isi = models.TextField()
+    bobot = models.IntegerField(default=3)
+
+    class Meta:
+        db_table = "sid_argumen"
+
+
+class SidPreseden(models.Model):
+    nomor = models.CharField(max_length=100, blank=True)
+    judul = models.CharField(max_length=255)
+    tahun = models.CharField(max_length=10, blank=True)
+    ringkasan = models.TextField(blank=True)
+    amar = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = "sid_preseden"
+
+
+class Manuskrip(models.Model):
+    judul = models.CharField(max_length=255)
+    target = models.CharField(max_length=150, blank=True)
+    bahan = models.TextField(blank=True)
+    data_csv = models.TextField(blank=True)
+    kata_kunci = models.CharField(max_length=255, blank=True)
+    profil = models.CharField(max_length=10, default="fh")
+    dibuat = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+
+class ManuskripBagian(models.Model):
+    manuskrip = models.ForeignKey(Manuskrip, on_delete=models.CASCADE, related_name="bagian")
+    nama = models.CharField(max_length=60)
+    isi = models.TextField(blank=True)
+    diperbarui = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("manuskrip", "nama")
+
+
+class ManuskripTerjemahan(models.Model):
+    manuskrip = models.ForeignKey(Manuskrip, on_delete=models.CASCADE, related_name="terjemahan")
+    lang = models.CharField(max_length=5)
+    nama = models.CharField(max_length=60)
+    isi = models.TextField(blank=True)
+    diperbarui = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("manuskrip", "lang", "nama")

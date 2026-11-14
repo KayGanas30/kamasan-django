@@ -1,0 +1,24 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Kamasan">
+  <defs>
+    <linearGradient id="emas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D98B"/><stop offset="0.45" stop-color="#C9A227"/><stop offset="1" stop-color="#8A6D14"/></linearGradient>
+    <linearGradient id="baja" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7F1E3"/><stop offset="0.5" stop-color="#D9CFB4"/><stop offset="1" stop-color="#8C8371"/></linearGradient>
+    <radialGradient id="marun" cx="0.5" cy="0.5" r="0.75"><stop offset="0" stop-color="#8E1A1C"/><stop offset="1" stop-color="#5C0C0E"/></radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="238" fill="url(#marun)"/><circle cx="256" cy="256" r="238" fill="none" stroke="url(#emas)" stroke-width="6"/>
+  <circle cx="256" cy="256" r="214" fill="none" stroke="url(#emas)" stroke-width="1.5" opacity="0.55"/>
+  <g stroke="url(#emas)" stroke-width="2" opacity="0.35" fill="none">
+    <path d="M110 330 C170 300 200 250 206 196"/><path d="M126 350 C192 318 226 262 232 200"/><path d="M144 368 C212 336 250 276 256 206"/>
+  </g>
+  <g transform="rotate(-38 256 256)">
+    <path d="M256 74 C296 96 312 150 310 208 C308 268 292 322 274 366 L246 406 C238 388 234 360 234 330 C234 270 236 210 240 160 C242 124 248 96 256 74 Z" fill="url(#baja)" stroke="url(#emas)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M256 96 C284 122 296 166 294 214 C292 268 278 318 262 356" fill="none" stroke="#7A7264" stroke-width="2" opacity="0.7"/>
+    <path d="M268 110 C292 140 300 186 298 226" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.55"/>
+  </g>
+  <g transform="rotate(-38 256 256)">
+    <path d="M246 406 L238 446 C236 462 248 474 262 470 L268 452 L262 414 Z" fill="url(#emas)" stroke="#6E5710" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="252" cy="440" r="6" fill="#5C0C0E" opacity="0.8"/>
+  </g>
+  <path d="M196 372 C222 392 254 400 288 392" fill="none" stroke="url(#emas)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M196 372 C186 384 188 398 200 404" fill="none" stroke="url(#emas)" stroke-width="3" stroke-linecap="round"/>
+  <text x="256" y="466" fill="url(#emas)" font-family="Georgia, serif" font-size="26" letter-spacing="6" text-anchor="middle">KAMASAN</text>
+</svg>

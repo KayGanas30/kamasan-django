@@ -1,0 +1,9 @@
+﻿{% extends "studio/base.html" %}
+{% block content %}
+<div class="card"><h1>Manuskrip</h1>
+<p class="muted">Daftar naskah. Buat baru lewat <a href="/studio/mulai/">Mulai Cepat</a>.</p>
+{% if daftar %}<table><tr><th>Judul</th><th>Profil</th><th>Target</th><th></th></tr>
+{% for m in daftar %}<tr><td>{{ m.judul }}</td><td>{{ m.profil }}</td><td>{{ m.target|default:"—" }}</td>
+<td><a href="/studio/manuskrip/{{ m.pk }}/">Buka</a></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Belum ada manuskrip.</p>{% endif %}</div>
+{% endblock %}

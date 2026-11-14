@@ -1,0 +1,16 @@
+﻿{% extends "analytics/base.html" %}
+{% block content %}
+<div class="card"><h1>{{ rec.judul }}</h1>
+<p class="muted">{{ rec.jumlah_kalimat }} kalimat · {{ rec.jumlah_kata }} kata · {{ rec.dibuat|date:"d/m/Y H:i" }}</p>
+<p><a href="{% url 'analytics:ekspor' rec.pk 'md' %}">Markdown</a> · <a href="{% url 'analytics:ekspor' rec.pk 'html' %}">HTML</a> ·
+<a href="{% url 'analytics:ekspor' rec.pk 'docx' %}">DOCX</a> · <a href="{% url 'analytics:index' %}">Kembali</a></p></div>
+<div class="card"><h2>Konsep Utama</h2>
+{% for k in konsep %}<span style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border-radius:12px;background:#F6E7E8;color:#7B1113;font-size:12.5px">{{ k.konsep }} · {{ k.skor }}</span>{% empty %}<p class="muted">Tidak ada konsep.</p>{% endfor %}</div>
+<div class="card"><h2>Relasi (PMI)</h2>
+{% if relasi %}<table><tr><th>Kata A</th><th>Kata B</th><th>Frekuensi</th><th>PMI</th></tr>
+{% for r in relasi %}<tr><td>{{ r.kata_a }}</td><td>{{ r.kata_b }}</td><td>{{ r.frekuensi }}</td><td>{{ r.pmi }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Tidak ada pasangan yang memenuhi ambang.</p>{% endif %}</div>
+<div class="card"><h2>Pencarian Konteks</h2>
+<form method="get"><div style="display:flex;gap:8px"><input name="q" value="{{ q }}"><button type="submit">Cari</button></div></form>
+{% for s in konteks %}<div style="background:#F1F5F9;border-left:3px solid #9C640C;padding:8px;border-radius:6px;margin:6px 0;font-size:13px">{{ s }}</div>{% endfor %}</div>
+{% endblock %}

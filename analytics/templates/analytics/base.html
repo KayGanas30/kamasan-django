@@ -1,0 +1,23 @@
+﻿<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Kamasan Analytics{% endblock %}</title>
+<link rel="icon" href="/static/brand/kamasan.svg" type="image/svg+xml">
+<style>
+:root{--marun:#7B1113;--marun-tua:#5C0C0E;--emas:#C9A227;--emas-muda:#F3D98B;--krem:#FBF7EC;--tinta:#241F17;--redup:#6B6152;--garis:#E4DAC4}
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--krem);color:var(--tinta);line-height:1.55}
+.top{background:linear-gradient(120deg,var(--marun-tua),var(--marun) 60%,#8E1A1C);color:#fff;padding:10px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:3px solid var(--emas)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}.brand img{width:46px;height:46px}
+.brand b{font-family:Georgia,serif;font-size:19px;letter-spacing:3px}.brand span{display:block;font-size:10.5px;letter-spacing:2px;color:var(--emas-muda);text-transform:uppercase}
+.top a{color:var(--emas-muda);text-decoration:none;margin-left:14px;font-size:13px}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+.card{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 8px 24px -18px rgba(36,31,23,.35)}
+h1{font-family:Georgia,serif;font-size:22px;margin:0 0 8px;color:var(--marun)}h2{font-family:Georgia,serif;font-size:16px;margin:0 0 10px;color:var(--marun)}
+label{display:block;font-size:11.5px;letter-spacing:.6px;color:var(--redup);margin:10px 0 4px;text-transform:uppercase}
+input,textarea,select{width:100%;padding:9px 11px;border:1px solid var(--garis);border-radius:9px;font-family:inherit;font-size:13.5px;background:#FFFDF8}
+button{padding:9px 18px;background:linear-gradient(180deg,#8E1A1C,var(--marun-tua));color:#fff;border:1px solid #4A0A0B;border-radius:9px;cursor:pointer;font-weight:700;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{font-size:11px;text-transform:uppercase;color:var(--redup);border-bottom:2px solid var(--garis);padding:8px;text-align:left}td{padding:8px;border-bottom:1px solid #F0EAD8;text-align:left}
+a{color:var(--marun)}.ok{color:#17743F}.bad{color:#B03A2E}.warn{color:#9C640C}.muted{color:var(--redup);font-size:12.5px}
+.kaki{margin-top:26px;text-align:center;color:var(--redup);font-size:11.5px}
+</style></head><body>
+<div class="top"><a class="brand" href="/analytics/"><img src="/static/brand/kamasan.svg" alt="Kamasan"><div><b>KAMASAN</b><span>Analitik Teks</span></div></a>
+<div><a href="/analytics/">Analisis</a><a href="/studio/">Studio</a><a href="/admin/">Admin</a></div></div>
+<div class="wrap">{% block content %}{% endblock %}<div class="kaki">Kamasan — seniman pembuat parang. Ketajaman berpikir, ketelitian menempa.</div></div></body></html>

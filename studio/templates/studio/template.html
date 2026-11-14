@@ -1,0 +1,20 @@
+﻿{% extends "studio/base.html" %}
+{% block content %}
+<div class="card"><h1>Template &amp; Profil Jurnal</h1>
+<p class="muted">Pilih profil di Mulai Cepat; ekspor mengikuti ukuran dan huruf jurnal tersebut.</p></div>
+{% for kode, p in profil.items %}
+<div class="card"><h2>{{ p.nama }}</h2>
+<table>
+<tr><td>Huruf badan</td><td>{{ p.font }} {{ p.ukuran_badan }} pt · spasi {{ p.spasi }}</td></tr>
+<tr><td>Abstrak</td><td>maks {{ p.abstrak_maks }} kata · {{ p.font_abstrak }} {{ p.ukuran_abstrak }} pt{% if p.abstrak_miring %} miring{% endif %}</td></tr>
+<tr><td>Kata kunci</td><td>{{ p.kata_kunci.0 }}–{{ p.kata_kunci.1 }}</td></tr>
+<tr><td>Judul</td><td>maks {{ p.judul_maks }} kata</td></tr>
+<tr><td>Bahasa</td><td>{{ p.bahasa }}</td></tr>
+<tr><td>Sitasi</td><td>{{ p.sitasi }}</td></tr>
+{% if p.halaman %}<tr><td>Panjang</td><td>{{ p.halaman.0 }}–{{ p.halaman.1 }} halaman</td></tr>{% endif %}
+<tr><td>Struktur</td><td>{{ p.bagian|join:" → " }}</td></tr>
+</table>
+{% if p.catatan %}<p class="warn" style="margin-top:8px">{{ p.catatan }}</p>{% endif %}
+<p style="margin-top:10px"><a class="btn" href="/studio/template/{{ kode }}/docx/">Unduh Template .docx</a></p></div>
+{% endfor %}
+{% endblock %}

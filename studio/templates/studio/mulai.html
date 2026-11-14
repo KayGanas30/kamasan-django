@@ -1,0 +1,14 @@
+﻿{% extends "studio/base.html" %}
+{% block content %}
+<div class="card"><h1>Mulai Cepat</h1>
+<p class="muted">Tempel naskah utuh. Aplikasi memecah bagian, memeriksa format, dan menyiapkan Word/PDF.</p>
+<form method="post">{% csrf_token %}
+<label>Judul</label><input name="judul" placeholder="Hak Ulayat dan Izin Tambang di Papua">
+<label>Jurnal tujuan</label><select name="profil">
+<option value="fh">FH Uncen (A4, Times New Roman 11)</option>
+<option value="ijmmu">IJMMU (abstrak ≤300 kata)</option>
+<option value="pena">Pena Justisia (Book Antiqua 12, abstrak ≤150 kata)</option></select>
+<label>Naskah</label><textarea name="naskah" rows="14" placeholder="ABSTRAK&#10;...&#10;PENDAHULUAN&#10;..."></textarea>
+<label>Data CSV (opsional)</label><textarea name="data_csv" rows="2" placeholder="kasus,nilai&#10;A,10"></textarea>
+<div style="margin-top:12px"><button type="submit">Proses Sekarang</button></div></form></div>
+{% endblock %}

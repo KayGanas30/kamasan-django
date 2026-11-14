@@ -1,0 +1,15 @@
+﻿{% extends "studio/base.html" %}
+{% block content %}
+<div class="card" style="text-align:center"><h1>Studio Kamasan</h1>
+<p><a class="btn" href="/studio/mulai/">Mulai Cepat — tempel naskah</a></p>
+<p class="muted">Tiga langkah: tempel naskah → pilih jurnal → unduh Word/PDF.</p></div>
+<div class="card"><table>
+<tr><th>Modul</th><th>Isi</th><th></th></tr>
+<tr><td>Manuskrip</td><td>{{ n_manuskrip }} naskah</td><td><a href="/studio/manuskrip/">Buka</a></td></tr>
+<tr><td>Kemiripan</td><td>Persentase internal</td><td><a href="/studio/kemiripan/">Buka</a></td></tr>
+<tr><td>Template Jurnal</td><td>FH Uncen · IJMMU · Pena Justisia</td><td><a href="/studio/template/">Buka</a></td></tr>
+</table></div>
+<div class="card"><h2>Mesin AI</h2>
+<p class="muted">Lokal (Ollama): {% if ai_lokal.aktif %}<span class="ok">aktif</span> ({{ ai_lokal.model|join:", " }}){% else %}<span class="warn">belum aktif</span>{% endif %}</p>
+<p class="muted">DeepSeek: {% if ai_deepseek.aktif %}<span class="ok">aktif</span>{% else %}<span class="warn">belum ({{ ai_deepseek.pesan }})</span>{% endif %}</p></div>
+{% endblock %}

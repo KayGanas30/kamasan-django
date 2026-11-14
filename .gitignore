@@ -1,0 +1,4 @@
+﻿.venv-django/
+__pycache__/
+*.pyc
+*.rar

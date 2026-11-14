@@ -1,0 +1,24 @@
+﻿{% extends "analytics/base.html" %}
+{% block content %}
+<div class="card"><h1>Analisis Teks Kualitatif</h1>
+<p class="muted">Unggah PDF/DOCX/TXT atau tempel teks. Perhitungan lokal.</p>
+{% if galat %}<p class="bad">{{ galat }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<label>Judul</label><input name="judul">
+<label>Berkas</label><input type="file" name="berkas" accept=".pdf,.docx,.txt">
+<label>Atau tempel teks</label><textarea name="teks" rows="5"></textarea>
+<div style="margin-top:12px"><button type="submit">Analisis</button></div></form></div>
+<div class="card"><h2>Riwayat</h2>
+{% if riwayat %}<table><tr><th>Judul</th><th>Kalimat</th><th>Kata</th><th>Dibuat</th><th></th></tr>
+{% for r in riwayat %}<tr><td>{{ r.judul }}</td><td>{{ r.jumlah_kalimat }}</td><td>{{ r.jumlah_kata }}</td>
+<td>{{ r.dibuat|date:"d/m/Y H:i" }}</td><td><a href="{% url 'analytics:detail' r.pk %}">Buka</a></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Belum ada riwayat.</p>{% endif %}</div>
+<div class="card"><h2>Kamus Istilah Lokal</h2>
+<form method="post" action="{% url 'analytics:kamus_tambah' %}">{% csrf_token %}
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+<div><label>Istilah</label><input name="istilah" required></div><div><label>Makna</label><input name="makna"></div><div><label>Kategori</label><input name="kategori" value="umum"></div></div>
+<div style="margin-top:10px"><button type="submit">Tambah</button></div></form>
+{% if kamus %}<table style="margin-top:12px"><tr><th>Istilah</th><th>Makna</th><th></th></tr>
+{% for k in kamus %}<tr><td><b>{{ k.istilah }}</b></td><td>{{ k.makna }}</td>
+<td><form method="post" action="{% url 'analytics:kamus_hapus' k.pk %}">{% csrf_token %}<button type="submit">Hapus</button></form></td></tr>{% endfor %}</table>{% endif %}</div>
+{% endblock %}

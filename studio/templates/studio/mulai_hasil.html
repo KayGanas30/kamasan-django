@@ -1,0 +1,21 @@
+﻿{% extends "studio/base.html" %}
+{% block content %}
+<div class="card"><h1>{{ m.judul }}</h1>
+<p class="muted">{{ profil.nama }} · {{ total_kata }} kata · {{ isi|length }} bagian terdeteksi</p>
+<p><a class="btn" href="/studio/manuskrip/{{ m.pk }}/ekspor/docx/en/">Unduh Word</a>
+<a class="btn btn2" href="/studio/manuskrip/{{ m.pk }}/ekspor/pdf/en/">Unduh PDF</a>
+<a class="btn btn3" href="/studio/manuskrip/{{ m.pk }}/ekspor/xlsx/en/">Unduh Excel</a>
+<a class="btn btn4" href="/studio/manuskrip/{{ m.pk }}/">Rapikan / Tambah</a></p></div>
+<div class="card"><h2>Kepatuhan Format — {{ kepatuhan.persen }}%</h2>
+<table><tr><th>Butir</th><th>Status</th><th>Keterangan</th></tr>
+{% for b in kepatuhan.butir %}<tr><td>{{ b.nama }}</td><td class="{% if b.lulus %}ok{% else %}bad{% endif %}">{% if b.lulus %}lulus{% else %}belum{% endif %}</td>
+<td class="muted">{{ b.pesan }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Kemiripan Internal</h2>
+{% if mirip and mirip.ok %}<p style="font-size:32px;font-family:Georgia,serif;margin:0;color:#7B1113">{{ mirip.persen }}%</p>
+<p class="{{ mirip.warna }}" style="font-weight:700">{{ mirip.status }}</p>
+{% else %}<p class="muted">{{ mirip.pesan|default:"Naskah terlalu pendek." }}</p>{% endif %}
+<p class="muted">Internal saja; untuk pengajuan gunakan Turnitin/iThenticate.</p></div>
+<div class="card"><h2>Bagian Terdeteksi</h2>
+<table><tr><th>Bagian</th><th>Kata</th></tr>
+{% for nama, teks in isi.items %}<tr><td>{{ nama }}</td><td>{{ teks.split|length }}</td></tr>{% endfor %}</table></div>
+{% endblock %}
