@@ -178,3 +178,66 @@ class HalamanTest(TestCase):
                                        content_type="application/json").status_code, 200)
         self.assertContains(self.client.get("/studio/pantau/"), "Pengguna Terpantau")
 
+
+class SitasiTest(TestCase):
+    def test_ganti_penanda_berurutan(self):
+        from studio.models import Rujukan
+        from studio.services import sitasi
+        r1 = Rujukan(penulis="Sudiyono, A.", tahun="2021", judul="Hukum Adat", doi="10.1/x")
+        r2 = Rujukan(penulis="Mote, O.", tahun="2020", judul="Ulayat")
+        teks = "Klaim satu [CITATION] dan klaim dua [CITATION]."
+        hasil = sitasi.ganti_penanda(teks, [r1, r2])
+        self.assertIn("[Sudiyono, 2021]", hasil)
+        self.assertIn("[Mote, 2020]", hasil)
+
+    def test_format_apa(self):
+        from studio.models import Rujukan
+        r = Rujukan(penulis="Sudiyono, A.", tahun="2021", judul="Hukum Adat Papua",
+                    wadah="Jurnal Hukum", volume="12", nomor="3", halaman="45-67", doi="10.1/x")
+        a = r.apa()
+        self.assertIn("(2021)", a)
+        self.assertIn("12(3)", a)
+        self.assertIn("https://doi.org/10.1/x", a)
+
+    def test_bibtex(self):
+        from studio.models import Rujukan
+        from studio.services import sitasi
+        r = Rujukan(penulis="Mote, O.", tahun="2020", judul="Ulayat", wadah="Jurnal")
+        self.assertIn("@article", sitasi.ke_bibtex(r))
+
+    def test_pustaka_view(self):
+        from django.contrib.auth.models import User
+        u = User.objects.create_user(username="pust", password="x"); self.client.force_login(u)
+        self.assertEqual(self.client.get("/studio/pustaka/").status_code, 200)
+        self.client.post("/studio/pustaka/", {"aksi": "manual", "judul": "Buku Uji", "penulis": "Nama, A.", "tahun": "2022"})
+        from studio.models import Rujukan
+        self.assertEqual(Rujukan.objects.count(), 1)
+        self.assertEqual(self.client.get("/studio/pustaka/docx/").status_code, 200)
+
+
+class BackupTest(TestCase):
+    def test_buat_daftar_pulihkan(self):
+        import tempfile, shutil
+        from pathlib import Path
+        from django.test import override_settings
+        from studio.services import backup
+        tmp = Path(tempfile.mkdtemp())
+        db = tmp / "db.sqlite3"
+        import sqlite3 as _s
+        k = _s.connect(db); k.execute("CREATE TABLE uji(x)"); k.commit(); k.close()
+        with override_settings(BASE_DIR=tmp, DATABASES={"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": str(db)}}):
+            backup.MAKS = 2
+            hasil = backup.buat_backup("uji")
+            self.assertTrue(hasil["ok"])
+            self.assertTrue(backup.daftar())
+            self.assertFalse(backup.perlu_backup_harian())
+            pulih = backup.pulihkan(hasil["nama"])
+            self.assertTrue(pulih["ok"])
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_halaman_backup_admin(self):
+        from django.contrib.auth.models import User
+        u = User.objects.create_user(username="adm", password="x", is_staff=True)
+        self.client.force_login(u)
+        self.assertEqual(self.client.get("/studio/backup/").status_code, 200)
+

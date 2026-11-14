@@ -1,0 +1,13 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Backup &amp; Pulihkan</h1>
+<p class="muted">Backup otomatis dibuat sekali sehari. Menyimpan {{ maks }} berkas terakhir.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="buat">
+<button type="submit">Backup Sekarang</button></form>
+{% if pesan %}<p class="{% if pesan.ok %}ok{% else %}bad{% endif %}">{{ pesan.pesan }}{% if pesan.nama %} ({{ pesan.nama }}){% endif %}</p>{% endif %}</div>
+<div class="card"><h2>Daftar Backup</h2>
+<table><tr><th>Berkas</th><th>Ukuran</th><th>Waktu</th><th></th></tr>
+{% for b in daftar %}<tr><td>{{ b.nama }}</td><td>{{ b.ukuran|filesizeformat }}</td><td>{{ b.waktu|date:"d/m/Y H:i" }}</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="pulihkan"><input type="hidden" name="nama" value="{{ b.nama }}">
+<button type="submit" onclick="return confirm('Pulihkan database dari backup ini?')">Pulihkan</button></form></td></tr>
+{% empty %}<tr><td colspan="4" class="muted">Belum ada backup.</td></tr>{% endfor %}</table></div>
+{% endblock %}

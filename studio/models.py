@@ -199,3 +199,38 @@ class Pengaturan(models.Model):
     @classmethod
     def setel(cls, kunci, nilai):
         cls.objects.update_or_create(kunci=kunci, defaults={"nilai": nilai})
+
+class Rujukan(models.Model):
+    doi = models.CharField(max_length=120, unique=True, blank=True, null=True)
+    penulis = models.CharField(max_length=300, blank=True)
+    tahun = models.CharField(max_length=10, blank=True)
+    judul = models.CharField(max_length=400)
+    wadah = models.CharField(max_length=250, blank=True)
+    volume = models.CharField(max_length=20, blank=True)
+    nomor = models.CharField(max_length=20, blank=True)
+    halaman = models.CharField(max_length=40, blank=True)
+    url = models.CharField(max_length=300, blank=True)
+    dibuat = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "studio_rujukan"
+        ordering = ["penulis", "tahun"]
+
+    def apa(self):
+        p = self.penulis or "Tanpa penulis"
+        t = f" ({self.tahun})" if self.tahun else ""
+        j = f" {self.judul}."
+        w = f" {self.wadah}" if self.wadah else ""
+        if self.volume:
+            w += f", {self.volume}"
+        if self.nomor:
+            w += f"({self.nomor})"
+        if self.halaman:
+            w += f", {self.halaman}"
+        w = w + "." if w else ""
+        u = f" https://doi.org/{self.doi}" if self.doi else (f" {self.url}" if self.url else "")
+        return f"{p}{t}.{j}{w}{u}".replace("..", ".")
+
+    def sitasi_singkat(self):
+        nama = (self.penulis or "Anonim").split(",")[0].strip().split()[-1] if self.penulis else "Anonim"
+        return f"{nama}, {self.tahun or 't.t.'}"

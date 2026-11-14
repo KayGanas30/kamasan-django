@@ -1,0 +1,24 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Pustaka Rujukan</h1>
+<p class="muted">Tambah lewat DOI (Crossref) atau manual. Sitasi APA dibuat otomatis.</p>
+{% if pesan %}<p class="{% if pesan.ok %}ok{% else %}bad{% endif %}">{{ pesan.pesan }}</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="doi">
+<label>DOI</label><input name="doi" placeholder="10.1234/contoh.2024">
+<div style="margin-top:8px"><button type="submit">Ambil dari Crossref</button></div></form>
+<hr style="border:none;border-top:1px solid #E4DAC4;margin:14px 0">
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="manual">
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
+<div><label>Penulis</label><input name="penulis" placeholder="Nama, A.; Nama, B."></div>
+<div><label>Tahun</label><input name="tahun"></div></div>
+<label>Judul</label><input name="judul" required>
+<label>Jurnal/Penerbit</label><input name="wadah">
+<label>URL</label><input name="url">
+<div style="margin-top:8px"><button type="submit">Tambah Manual</button></div></form>
+<p style="margin-top:10px"><a class="btn btn4" href="/studio/pustaka/docx/">Unduh Daftar Pustaka .docx</a>
+<a class="btn btn4" href="/studio/pustaka/bibtex/">Unduh .bib</a></p></div>
+<div class="card"><h2>Daftar ({{ daftar|length }})</h2>
+<table><tr><th>APA</th><th></th></tr>
+{% for r in daftar %}<tr><td>{{ r.apa }}</td><td><form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="hapus">
+<input type="hidden" name="pk" value="{{ r.pk }}"><button type="submit">Hapus</button></form></td></tr>
+{% empty %}<tr><td colspan="2" class="muted">Belum ada rujukan.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -19,6 +19,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "kamasan_django.middleware.BackupHarianMiddleware",
 ]
 
 ROOT_URLCONF = "kamasan_django.urls"
@@ -48,4 +49,5 @@ LOGIN_URL = "/admin/login/"
 
 import os as _os  # noqa: E402
 DEEPSEEK_API_KEY = _os.environ.get("DEEPSEEK_API_KEY", "")
+
 

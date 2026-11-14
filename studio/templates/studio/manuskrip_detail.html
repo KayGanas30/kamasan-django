@@ -14,7 +14,8 @@
 <p class="muted">{{ b.isi.split|length }} kata</p>
 <select name="provider" style="max-width:180px;margin-top:6px"><option value="lokal">Lokal (Ollama)</option><option value="deepseek">DeepSeek</option></select>
 <button type="submit" formaction="/studio/manuskrip/{{ m.pk }}/bagian/{{ b.idx }}/">Tulis dengan AI</button>
-{% for kode, info in langs.items %}<button type="submit" formaction="/studio/manuskrip/{{ m.pk }}/terjemah/{{ b.idx }}/{{ kode }}/" style="font-size:11px">{{ kode|upper }}</button>{% endfor %}</div>
+{% for kode, info in langs.items %}<button type="submit" formaction="/studio/manuskrip/{{ m.pk }}/terjemah/{{ b.idx }}/{{ kode }}/" style="font-size:11px">{{ kode|upper }}</button>{% endfor %}
+<button type="submit" formaction="/studio/manuskrip/{{ m.pk }}/sitasi/{{ b.idx }}/" style="font-size:11px">Sitasi [CITATION]</button></div>
 {% endfor %}
 <div class="card"><button type="submit">Simpan Semua Perubahan</button></div>
 </form>
@@ -25,5 +26,6 @@
 <td><a href="/studio/manuskrip/{{ m.pk }}/ekspor/pdf/{{ kode }}/">Unduh</a></td></tr>{% endfor %}</table>
 <p style="margin-top:8px"><a href="/studio/manuskrip/{{ m.pk }}/ekspor/xlsx/en/">Unduh Excel Statistik</a></p></div>
 {% endblock %}
+
 
 

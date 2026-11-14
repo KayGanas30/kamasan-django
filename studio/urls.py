@@ -1,7 +1,8 @@
-from django.urls import path
+﻿from django.urls import path
 
 from . import views
 from . import views_extra as ve
+from . import views_util as vu
 
 app_name = "studio"
 
@@ -28,4 +29,10 @@ urlpatterns = [
     path("online/", ve.online_view, name="online"),
     path("pantau/", ve.pantau_view, name="pantau"),
     path("api/ping/", ve.api_ping, name="api_ping"),
+    path("backup/", vu.backup_view, name="backup"),
+    path("pustaka/", vu.pustaka_view, name="pustaka"),
+    path("pustaka/docx/", vu.pustaka_docx, name="pustaka_docx"),
+    path("pustaka/bibtex/", vu.pustaka_bibtex, name="pustaka_bibtex"),
+    path("manuskrip/<int:pk>/sitasi/<int:idx>/", vu.sitasi_otomatis, name="sitasi_otomatis"),
 ]
+
