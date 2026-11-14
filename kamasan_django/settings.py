@@ -1,4 +1,5 @@
 ﻿from pathlib import Path
+import os as _os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "kamasan-lokal-jangan-dipakai-di-publik"
@@ -35,7 +36,24 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "kamasan_django.wsgi.application"
 
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+# Database: SQLite (bawaan, cocok untuk laptop) atau PostgreSQL (server).
+# Aktifkan PostgreSQL dengan variabel lingkungan:
+#   KAMASAN_DB_ENGINE=postgres
+#   KAMASAN_DB_NAME=kamasan  KAMASAN_DB_USER=kamasan  KAMASAN_DB_PASSWORD=...
+#   KAMASAN_DB_HOST=127.0.0.1  KAMASAN_DB_PORT=5432
+if _os.environ.get("KAMASAN_DB_ENGINE", "").lower() in ("postgres", "postgresql", "pg"):
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": _os.environ.get("KAMASAN_DB_NAME", "kamasan"),
+        "USER": _os.environ.get("KAMASAN_DB_USER", "kamasan"),
+        "PASSWORD": _os.environ.get("KAMASAN_DB_PASSWORD", ""),
+        "HOST": _os.environ.get("KAMASAN_DB_HOST", "127.0.0.1"),
+        "PORT": _os.environ.get("KAMASAN_DB_PORT", "5432"),
+        "CONN_MAX_AGE": 60,
+        "OPTIONS": {"connect_timeout": 5},
+    }}
+else:
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
 AUTH_PASSWORD_VALIDATORS = []
 LANGUAGE_CODE = "id"
@@ -49,5 +67,8 @@ LOGIN_URL = "/admin/login/"
 
 import os as _os  # noqa: E402
 DEEPSEEK_API_KEY = _os.environ.get("DEEPSEEK_API_KEY", "")
+
+
+
 
 
