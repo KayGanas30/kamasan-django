@@ -364,3 +364,14 @@ class DeepSeekTerpasangTest(TestCase):
         u = User.objects.create_user(username="biasa", password="x")
         self.client.force_login(u)
         self.assertEqual(self.client.get("/studio/deepseek/").status_code, 302)
+
+class MasukTest(TestCase):
+    def test_login_berhasil_dan_gagal(self):
+        from django.contrib.auth.models import User
+        User.objects.create_user(username="dosen1", password="Rahasia#123")
+        r = self.client.post("/masuk/", {"username": "dosen1", "password": "salah"})
+        self.assertContains(r, "salah")
+        r = self.client.post("/masuk/", {"username": "dosen1", "password": "Rahasia#123"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r.headers["Location"], "/studio/")
+        self.assertEqual(self.client.get("/keluar/").status_code, 302)

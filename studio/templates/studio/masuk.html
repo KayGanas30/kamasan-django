@@ -1,0 +1,26 @@
+﻿<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk — Kamasan</title><link rel="icon" href="/static/brand/kamasan.svg" type="image/svg+xml">
+<style>
+:root{--marun:#7B1113;--emas:#C9A227;--krem:#FBF7EC}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(900px 500px at 20% 0%,#8E1A1C,#5C0C0E 60%,#3E0708);color:#241F17}
+.kotak{background:var(--krem);width:min(420px,92vw);border-radius:18px;padding:30px 26px;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}.logo img{width:56px;height:56px}
+.logo b{font-family:Georgia,serif;font-size:20px;letter-spacing:3px;color:var(--marun)}
+.logo span{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#6B6152}
+label{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#6B6152;margin:12px 0 4px}
+input{width:100%;padding:11px;border:1px solid #E4DAC4;border-radius:10px;font-size:14px;background:#FFFDF8}
+button{width:100%;margin-top:16px;padding:12px;border:none;border-radius:10px;font-weight:700;font-size:14px;color:#fff;
+background:linear-gradient(180deg,#8E1A1C,#5C0C0E);cursor:pointer}
+.galat{background:#FBE9E7;color:#B03A2E;padding:9px 12px;border-radius:8px;font-size:13px;margin-top:12px}
+.kecil{margin-top:14px;font-size:11.5px;color:#6B6152;text-align:center}
+</style></head><body>
+<form class="kotak" method="post">{% csrf_token %}
+<div class="logo"><img src="/static/brand/kamasan.svg" alt="Kamasan"><div><b>KAMASAN</b><span>Studio Hukum &amp; Kebijakan</span></div></div>
+{% if galat %}<div class="galat">{{ galat }}</div>{% endif %}
+<label>Nama pengguna</label><input name="username" autofocus required>
+<label>Sandi</label><input name="password" type="password" required>
+<input type="hidden" name="next" value="{{ next }}">
+<button type="submit">Masuk</button>
+<p class="kecil">Lupa sandi? Jalankan <code>manage.py changepassword admin</code>.</p>
+</form></body></html>

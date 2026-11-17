@@ -260,3 +260,8 @@ def deepseek_view(request):
     return render(request, "studio/deepseek.html", {
         "status": ai.status_deepseek(), "tersamar": tersamar, "hasil": hasil,
         "model": ai.model_deepseek()})
+
+
+@login_required
+def beranda(request):
+    return redirect("/studio/")
