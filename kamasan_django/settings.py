@@ -4,7 +4,15 @@ import os as _os
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "kamasan-lokal-jangan-dipakai-di-publik"
 DEBUG = True
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver", ".trycloudflare.com", ".ngrok-free.app", ".loca.lt"]
+_tambahan_host = _os.environ.get("KAMASAN_ALLOWED_HOSTS", "")
+if _tambahan_host:
+    ALLOWED_HOSTS += [h.strip() for h in _tambahan_host.split(",") if h.strip()]
+
+CSRF_TRUSTED_ORIGINS = ["https://*.trycloudflare.com", "https://*.ngrok-free.app", "https://*.loca.lt"]
+_tambahan_asal = _os.environ.get("KAMASAN_CSRF_ORIGINS", "")
+if _tambahan_asal:
+    CSRF_TRUSTED_ORIGINS += [o.strip() for o in _tambahan_asal.split(",") if o.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
@@ -67,6 +75,7 @@ LOGIN_URL = "/admin/login/"
 
 import os as _os  # noqa: E402
 DEEPSEEK_API_KEY = _os.environ.get("DEEPSEEK_API_KEY", "")
+
 
 
 
