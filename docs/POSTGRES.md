@@ -31,7 +31,7 @@ $env:KAMASAN_DB_PORT="5432"
 
 .venv-django\Scripts\python.exe manage.py migrate
 .venv-django\Scripts\python.exe manage.py createsuperuser
-.venv-django\Scripts\python.exe manage.py runserver 0.0.0.0:8000
+.venv-django\Scripts\python.exe manage.py runserver 0.0.0.0:8001
 ```
 
 Tanpa variabel itu, aplikasi tetap memakai SQLite.
@@ -59,3 +59,4 @@ psql -U kamasan -d kamasan -f backups\backup-YYYYMMDD-HHMMSS.sql
 - Di server, dengarkan `0.0.0.0`; di laptop tetap `127.0.0.1`.
 - Nama tabel lama dipertahankan agar data lama tetap terbaca.
 - Uji dengan 10–20 pengguna bersamaan sebelum dipakai lebih luas.
+

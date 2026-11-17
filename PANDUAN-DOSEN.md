@@ -22,3 +22,4 @@ Jalankan **Cek-Kamasan.bat**. Lupa sandi:
 - Data tersimpan di `db.sqlite3` — cadangkan berkas itu.
 - AI lokal butuh Ollama menyala; DeepSeek butuh `DEEPSEEK_API_KEY`.
 - Pemeriksa kemiripan bersifat internal; untuk pengajuan gunakan Turnitin.
+
