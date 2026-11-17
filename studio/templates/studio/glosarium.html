@@ -1,0 +1,13 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>Glosarium Terjemahan Jurnal</h1>
+<p class="muted">Istilah hukum Indonesia dipadankan ke 中文, 日本語, 한국어 agar terjemahan konsisten di seluruh naskah.</p>
+<p class="muted">Bahasa didukung: {% for k, v in bahasa.items %}{{ v.label }}{% if not forloop.last %} · {% endif %}{% endfor %}</p></div>
+<div class="card"><h2>{{ glosarium|length }} istilah</h2>
+<table><tr><th>Indonesia</th><th>中文</th><th>日本語</th><th>한국어</th></tr>
+{% for id, ter in glosarium.items %}<tr><td>{{ id }}</td><td>{{ ter.0 }}</td><td>{{ ter.1 }}</td><td>{{ ter.2 }}</td></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>Aturan gaya</h2>
+<table><tr><th>Bahasa</th><th>Gaya</th><th>Catatan</th></tr>
+{% for k, v in bahasa.items %}<tr><td>{{ v.label }}</td><td>{{ v.gaya }}</td><td class="muted">{{ v.catatan }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

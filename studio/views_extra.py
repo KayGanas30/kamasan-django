@@ -8,7 +8,7 @@ from django.views.decorators.csrf import csrf_exempt
 from .models import (AdatDampak, AdatFpic, AdatIstilah, ClientPing, JurnalNaskah, JurnalProfil,
                      PolPeristiwa, PolRegulasi, SidArgumen, SidPerkara, SidPreseden,
                      AIBerkas, AIPotongan, Pengaturan)
-from .services import ai, analitik, cerdas, manuskrip as ms, online, pantau
+from .services import ai, analitik, cerdas, manuskrip as ms, online, pantau, terjemah
 
 
 # ---------- Jurnal ----------
@@ -162,17 +162,40 @@ def online_view(request):
 def terjemah_bagian(request, pk, idx, lang):
     from .models import Manuskrip, ManuskripBagian, ManuskripTerjemahan
     m = get_object_or_404(Manuskrip, pk=pk)
-    if 0 <= idx < len(ms.BAGIAN) and lang in ms.LANGS:
+    if 0 <= idx < len(ms.BAGIAN) and lang in terjemah.BAHASA:
         nama = ms.BAGIAN[idx][0]
         asli = ManuskripBagian.objects.filter(manuskrip=m, nama=nama).first()
         if asli and asli.isi.strip():
-            hasil = ai.ai_tanya(f"Translate into {ms.LANGS[lang]['label']} academic register. Keep numbers and "
-                                f"[CITATION]/[NEED EVIDENCE] unchanged. Return only translation.\n\n{asli.isi}",
-                                provider=request.POST.get("provider", "lokal"), num_predict=1200, pakai_protokol=False)
+            hasil = terjemah.terjemahkan(asli.isi, lang, request.POST.get("provider", "lokal"), m.judul)
             if hasil.get("ok"):
                 ManuskripTerjemahan.objects.update_or_create(manuskrip=m, lang=lang, nama=nama,
                                                              defaults={"isi": hasil["jawaban"]})
     return redirect("studio:manuskrip_detail", pk=pk)
+
+
+@login_required
+def terjemah_semua(request, pk, lang):
+    from .models import Manuskrip, ManuskripBagian, ManuskripTerjemahan
+    m = get_object_or_404(Manuskrip, pk=pk)
+    if lang not in terjemah.BAHASA:
+        return redirect("studio:manuskrip_detail", pk=pk)
+    provider = request.POST.get("provider", "lokal")
+    for nama, _ in ms.BAGIAN:
+        asli = ManuskripBagian.objects.filter(manuskrip=m, nama=nama).first()
+        if not (asli and asli.isi.strip()):
+            continue
+        hasil = terjemah.terjemahkan(asli.isi, lang, provider, m.judul)
+        if hasil.get("ok"):
+            ManuskripTerjemahan.objects.update_or_create(manuskrip=m, lang=lang, nama=nama,
+                                                         defaults={"isi": hasil["jawaban"]})
+    return redirect("studio:manuskrip_detail", pk=pk)
+
+
+@login_required
+def glosarium_view(request):
+    return render(request, "studio/glosarium.html", {
+        "glosarium": terjemah.GLOSARIUM, "bahasa": terjemah.BAHASA,
+        "kunci": ["zh", "ja", "ko"]})
 
 
 # ---------- Pantau (admin) ----------
@@ -211,3 +234,4 @@ def api_ping(request):
                               versi=(data.get("versi") or "")[:30],
                               ip=request.META.get("REMOTE_ADDR", "")[:60])
     return JsonResponse({"ok": True, "diterima": ClientPing.objects.count()})
+

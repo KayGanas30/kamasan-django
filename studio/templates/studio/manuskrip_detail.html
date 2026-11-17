@@ -19,6 +19,15 @@
 {% endfor %}
 <div class="card"><button type="submit">Simpan Semua Perubahan</button></div>
 </form>
+<div class="card"><h2>Terjemahkan Seluruh Naskah</h2>
+<p class="muted">Menerjemahkan semua bagian yang terisi ke bahasa jurnal. Proses berurutan; model lokal bisa lambat.</p>
+<form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">{% csrf_token %}
+<select name="provider" style="max-width:180px"><option value="lokal">Lokal (Ollama)</option><option value="deepseek">DeepSeek</option></select>
+<button type="submit" formaction="/studio/manuskrip/{{ m.pk }}/terjemah-semua/zh/">Semua → 中文</button>
+<button type="submit" formaction="/studio/manuskrip/{{ m.pk }}/terjemah-semua/ja/">Semua → 日本語</button>
+<button type="submit" formaction="/studio/manuskrip/{{ m.pk }}/terjemah-semua/ko/">Semua → 한국어</button>
+</form>
+<p class="muted">Istilah mengikuti <a href="/studio/glosarium/">glosarium</a>.</p></div>
 <div class="card"><h2>Ekspor</h2>
 <table><tr><th>Bahasa</th><th>DOCX</th><th>PDF</th></tr>
 {% for kode, info in langs.items %}<tr><td>{{ info.label }}</td>
@@ -26,6 +35,8 @@
 <td><a href="/studio/manuskrip/{{ m.pk }}/ekspor/pdf/{{ kode }}/">Unduh</a></td></tr>{% endfor %}</table>
 <p style="margin-top:8px"><a href="/studio/manuskrip/{{ m.pk }}/ekspor/xlsx/en/">Unduh Excel Statistik</a></p></div>
 {% endblock %}
+
+
 
 
 

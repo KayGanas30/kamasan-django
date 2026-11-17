@@ -241,3 +241,65 @@ class BackupTest(TestCase):
         self.client.force_login(u)
         self.assertEqual(self.client.get("/studio/backup/").status_code, 200)
 
+
+class TerjemahJurnalTest(TestCase):
+    def test_prompt_memuat_glosarium_dan_aturan(self):
+        from studio.services import terjemah
+        p = terjemah.prompt_jurnal("zh", "Tanah ulayat dan putusan pengadilan. [CITATION]", "Judul")
+        self.assertIn("习惯法", p)
+        self.assertIn("祖传土地", p)
+        self.assertIn("[CITATION]", p)
+        self.assertIn("Simplified Chinese", p)
+        self.assertIn("Jangan terjemahkan penanda", p)
+
+    def test_glosarium_tiga_bahasa(self):
+        from studio.services import terjemah
+        for lang in ("zh", "ja", "ko"):
+            g = terjemah.glosarium_untuk(lang)
+            self.assertIn("hukum adat", g)
+            self.assertTrue(g["hukum adat"])
+
+    def test_terjemahkan_memakai_prompt_jurnal(self):
+        from unittest.mock import patch
+        from studio.services import terjemah
+        with patch("studio.services.terjemah.ai.ai_tanya") as ai_palsu:
+            ai_palsu.return_value = {"ok": True, "jawaban": "判決", "model": "uji"}
+            h = terjemah.terjemahkan("putusan", "zh", "lokal", "Judul")
+            self.assertTrue(h["ok"])
+            prompt = ai_palsu.call_args[0][0]
+            self.assertIn("GLOSARIUM", prompt)
+            self.assertFalse(ai_palsu.call_args[1].get("pakai_protokol", False))
+
+    def test_bahasa_tidak_didukung(self):
+        from studio.services import terjemah
+        self.assertFalse(terjemah.terjemahkan("teks", "xx")["ok"])
+
+    @patch("studio.views_extra.terjemah.terjemahkan")
+    def test_terjemah_semua_dan_halaman(self, terjemah_palsu):
+        terjemah_palsu.return_value = {"ok": True, "jawaban": "译文", "model": "uji"}
+        from django.contrib.auth.models import User
+        from studio.models import Manuskrip, ManuskripBagian, ManuskripTerjemahan
+        u = User.objects.create_user(username="tj", password="x"); self.client.force_login(u)
+        m = Manuskrip.objects.create(judul="Naskah", profil="fh")
+        for nama in ("Abstract", "Introduction"):
+            ManuskripBagian.objects.create(manuskrip=m, nama=nama, isi="Teks " * 60)
+        r = self.client.post(f"/studio/manuskrip/{m.pk}/terjemah-semua/zh/", {"provider": "lokal"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(ManuskripTerjemahan.objects.filter(manuskrip=m, lang="zh").count(), 2)
+        self.assertEqual(self.client.get("/studio/glosarium/").status_code, 200)
+
+class EksporTerjemahanTest(TestCase):
+    def test_docx_zh_memakai_terjemahan(self):
+        import io
+        from docx import Document
+        from django.contrib.auth.models import User
+        from studio.models import Manuskrip, ManuskripBagian, ManuskripTerjemahan
+        u = User.objects.create_user(username="eks", password="x"); self.client.force_login(u)
+        m = Manuskrip.objects.create(judul="Naskah", profil="fh")
+        ManuskripBagian.objects.create(manuskrip=m, nama="Abstract", isi="Masyarakat adat menolak izin.")
+        ManuskripTerjemahan.objects.create(manuskrip=m, lang="zh", nama="Abstract", isi="原住民社群拒绝许可。")
+        r = self.client.get(f"/studio/manuskrip/{m.pk}/ekspor/docx/zh/")
+        self.assertEqual(r.status_code, 200)
+        teks = "\n".join(p.text for p in Document(io.BytesIO(r.content)).paragraphs)
+        self.assertIn("原住民社群", teks)
+        self.assertNotIn("Masyarakat adat menolak", teks)

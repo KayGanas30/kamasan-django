@@ -89,6 +89,9 @@ def tulis_bagian(request, pk, idx):
 def ekspor(request, pk, fmt, lang="en"):
     m = get_object_or_404(Manuskrip, pk=pk)
     isi = {b.nama: b.isi for b in m.bagian.all()}
+    if lang not in ("en", "id"):
+        ter = {t.nama: t.isi for t in m.terjemahan.filter(lang=lang) if t.isi.strip()}
+        isi.update(ter)
     nama = "".join(c if c.isalnum() else "_" for c in m.judul)[:40] or "manuskrip"
     if fmt == "docx":
         return HttpResponse(ms.docx_bytes(m.judul, m.target, isi, lang, m.profil),
@@ -130,4 +133,5 @@ def template_docx(request, kode="fh"):
     return HttpResponse(data,
                         content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         headers={"Content-Disposition": f'attachment; filename="Template-{kode}.docx"'})
+
 
