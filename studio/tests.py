@@ -303,3 +303,64 @@ class EksporTerjemahanTest(TestCase):
         teks = "\n".join(p.text for p in Document(io.BytesIO(r.content)).paragraphs)
         self.assertIn("原住民社群", teks)
         self.assertNotIn("Masyarakat adat menolak", teks)
+
+class DeepSeekTerpasangTest(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from studio.models import Pengaturan
+        Pengaturan.objects.all().delete()
+        self.admin = User.objects.create_user(username="adm2", password="x", is_staff=True)
+
+    def test_tanpa_kunci_belum_aktif(self):
+        from studio.services import ai
+        self.assertFalse(ai.status_deepseek()["aktif"])
+        self.assertFalse(ai.ai_tanya("halo", provider="deepseek")["ok"])
+
+    def test_simpan_kunci_lewat_halaman(self):
+        from studio.models import Pengaturan
+        from studio.services import ai
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get("/studio/deepseek/").status_code, 200)
+        r = self.client.post("/studio/deepseek/", {"aksi": "simpan", "kunci": "sk-uji-1234567890",
+                                                   "model": "deepseek-chat"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Pengaturan.ambil("deepseek_key"), "sk-uji-1234567890")
+        s = ai.status_deepseek()
+        self.assertTrue(s["aktif"])
+        self.assertEqual(s["sumber"], "halaman pengaturan")
+        self.assertEqual(ai.kunci_deepseek(), "sk-uji-1234567890")
+
+    def test_hapus_kunci(self):
+        from studio.models import Pengaturan
+        self.client.force_login(self.admin)
+        Pengaturan.setel("deepseek_key", "sk-uji")
+        self.client.post("/studio/deepseek/", {"aksi": "hapus"})
+        self.assertEqual(Pengaturan.ambil("deepseek_key"), "")
+
+    @patch("studio.services.ai._post")
+    def test_panggilan_memakai_kunci_dan_model(self, post_palsu):
+        from studio.models import Pengaturan
+        from studio.services import ai
+        Pengaturan.setel("deepseek_key", "sk-abc")
+        Pengaturan.setel("deepseek_model", "deepseek-reasoner")
+        post_palsu.return_value = {"choices": [{"message": {"content": "Jawaban uji"}}]}
+        h = ai.ai_tanya("Tugas", provider="deepseek")
+        self.assertTrue(h["ok"])
+        self.assertEqual(h["model"], "deepseek-reasoner")
+        args, kwargs = post_palsu.call_args
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer sk-abc")
+        self.assertEqual(args[1]["model"], "deepseek-reasoner")
+
+    @patch("studio.services.ai.urllib.request.urlopen")
+    def test_uji_koneksi(self, buka):
+        from studio.models import Pengaturan
+        from studio.services import ai
+        Pengaturan.setel("deepseek_key", "sk-abc")
+        buka.return_value.__enter__.return_value.read.return_value = b'{"data":[{"id":"deepseek-chat"}]}'
+        self.assertTrue(ai.uji_deepseek()["ok"])
+
+    def test_halaman_hanya_staf(self):
+        from django.contrib.auth.models import User
+        u = User.objects.create_user(username="biasa", password="x")
+        self.client.force_login(u)
+        self.assertEqual(self.client.get("/studio/deepseek/").status_code, 302)

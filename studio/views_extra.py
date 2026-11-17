@@ -235,3 +235,28 @@ def api_ping(request):
                               ip=request.META.get("REMOTE_ADDR", "")[:60])
     return JsonResponse({"ok": True, "diterima": ClientPing.objects.count()})
 
+
+
+@login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
+def deepseek_view(request):
+    from .models import Pengaturan
+    hasil = None
+    if request.method == "POST":
+        aksi = request.POST.get("aksi")
+        if aksi == "simpan":
+            kunci = (request.POST.get("kunci") or "").strip()
+            if kunci:
+                Pengaturan.setel("deepseek_key", kunci)
+            Pengaturan.setel("deepseek_model", (request.POST.get("model") or "deepseek-chat").strip())
+            hasil = {"ok": True, "pesan": "Pengaturan DeepSeek disimpan."}
+        elif aksi == "hapus":
+            Pengaturan.setel("deepseek_key", "")
+            hasil = {"ok": True, "pesan": "Kunci DeepSeek dihapus dari aplikasi."}
+        elif aksi == "uji":
+            hasil = ai.uji_deepseek()
+    kunci = ai.kunci_deepseek()
+    tersamar = (kunci[:6] + "…" + kunci[-4:]) if len(kunci) > 12 else ("tersimpan" if kunci else "")
+    return render(request, "studio/deepseek.html", {
+        "status": ai.status_deepseek(), "tersamar": tersamar, "hasil": hasil,
+        "model": ai.model_deepseek()})

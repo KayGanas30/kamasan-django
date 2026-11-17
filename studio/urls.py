@@ -18,6 +18,7 @@ urlpatterns = [
     path("manuskrip/<int:pk>/terjemah/<int:idx>/<str:lang>/", ve.terjemah_bagian, name="terjemah"),
     path("manuskrip/<int:pk>/terjemah-semua/<str:lang>/", ve.terjemah_semua, name="terjemah_semua"),
     path("glosarium/", ve.glosarium_view, name="glosarium"),
+    path("deepseek/", ve.deepseek_view, name="deepseek"),
     path("kemiripan/", views.kemiripan_view, name="kemiripan"),
     path("template/", views.template, name="template"),
     path("template/<str:kode>/docx/", views.template_docx, name="template_docx"),
@@ -37,5 +38,6 @@ urlpatterns = [
     path("pustaka/bibtex/", vu.pustaka_bibtex, name="pustaka_bibtex"),
     path("manuskrip/<int:pk>/sitasi/<int:idx>/", vu.sitasi_otomatis, name="sitasi_otomatis"),
 ]
+
 
 

@@ -1,4 +1,4 @@
-﻿"""AI: Ollama lokal, DeepSeek cloud, dan protokol berpikir wajib."""
+"""AI: Ollama lokal, DeepSeek cloud, dan protokol berpikir wajib."""
 import json
 import os
 import urllib.error
@@ -12,7 +12,7 @@ DEEPSEEK_MODEL = "deepseek-chat"
 
 PROTOKOL = """PROTOKOL BERPIKIR (WAJIB):
 A. [DRAF CEPAT] satu paragraf penilaian intuitif.
-B. [PEMICU] sebut yang aktif: keputusan tak dapat diubah / yakin tinggi bukti rendah / kerugian besar. Jika ada, lanjut analisis lambat.
+B. [PEMICU] sebut yang aktif: keputusan tak dapat diubah / yakin tinggi bukti rendah / kerugian besar.
 C. [ANALISIS LAMBAT] langkah rinci.
 D. [BINGKAI GANDA] dua bingkai berlawanan; tunjukkan bila kesimpulan berubah.
 E. [KERUGIAN SIAPA] siapa menanggung kerugian dan seberapa besar.
@@ -30,19 +30,14 @@ def _post(url, payload, timeout=600, headers=None):
         return json.loads(r.read().decode("utf-8", "replace"))
 
 
+# ---------- Ollama ----------
 def status_lokal():
     try:
-        d = _post(f"{OLLAMA}/api/tags", {}, timeout=5) if False else json.loads(
-            urllib.request.urlopen(f"{OLLAMA}/api/tags", timeout=4).read())
+        with urllib.request.urlopen(f"{OLLAMA}/api/tags", timeout=4) as r:
+            d = json.loads(r.read().decode("utf-8", "replace"))
         return {"aktif": True, "model": [m.get("name", "") for m in d.get("models", [])]}
     except Exception:
         return {"aktif": False, "model": []}
-
-
-def status_deepseek():
-    key = getattr(settings, "DEEPSEEK_API_KEY", "") or os.environ.get("DEEPSEEK_API_KEY", "")
-    return {"aktif": bool(key), "model": DEEPSEEK_MODEL if key else "",
-            "pesan": "" if key else "DEEPSEEK_API_KEY belum diset"}
 
 
 def _ollama(prompt, model="", num_predict=800):
@@ -65,16 +60,70 @@ def _ollama(prompt, model="", num_predict=800):
         return {"ok": False, "pesan": f"Gagal: {e}"}
 
 
-def _deepseek(prompt, num_predict=1200):
-    s = status_deepseek()
-    if not s["aktif"]:
-        return {"ok": False, "pesan": "DeepSeek belum aktif. Set DEEPSEEK_API_KEY."}
+# ---------- DeepSeek ----------
+def _pengaturan(kunci, bawaan=""):
     try:
-        d = _post(DEEPSEEK_URL, {"model": DEEPSEEK_MODEL, "temperature": 0.3, "max_tokens": num_predict,
-                                 "messages": [{"role": "system", "content": "Anda penyunting akademik dan hukum yang teliti."},
+        from studio.models import Pengaturan
+        return Pengaturan.ambil(kunci, bawaan)
+    except Exception:
+        return bawaan
+
+
+def kunci_deepseek():
+    return (getattr(settings, "DEEPSEEK_API_KEY", "") or os.environ.get("DEEPSEEK_API_KEY", "")
+            or _pengaturan("deepseek_key", "")).strip()
+
+
+def model_deepseek():
+    return (_pengaturan("deepseek_model", "") or DEEPSEEK_MODEL).strip()
+
+
+def sumber_kunci():
+    if _pengaturan("deepseek_key", ""):
+        return "halaman pengaturan"
+    if getattr(settings, "DEEPSEEK_API_KEY", ""):
+        return "settings"
+    if os.environ.get("DEEPSEEK_API_KEY", ""):
+        return "variabel lingkungan"
+    return ""
+
+
+def status_deepseek():
+    key = kunci_deepseek()
+    return {"aktif": bool(key), "model": model_deepseek() if key else "",
+            "sumber": sumber_kunci(),
+            "pesan": "" if key else "Kunci DeepSeek belum diisi"}
+
+
+def uji_deepseek():
+    key = kunci_deepseek()
+    if not key:
+        return {"ok": False, "pesan": "Kunci belum diisi."}
+    try:
+        req = urllib.request.Request("https://api.deepseek.com/models",
+                                     headers={"Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data = json.loads(r.read().decode("utf-8", "replace"))
+        return {"ok": True, "pesan": "Kunci valid.",
+                "model": [m.get("id") for m in data.get("data", [])]}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "pesan": "Kunci ditolak" if e.code in (401, 403) else f"HTTP {e.code}"}
+    except Exception as e:
+        return {"ok": False, "pesan": f"Gagal menghubungi DeepSeek: {e}"}
+
+
+def _deepseek(prompt, num_predict=1200):
+    key = kunci_deepseek()
+    if not key:
+        return {"ok": False, "pesan": "DeepSeek belum aktif. Isi kunci di /studio/deepseek/."}
+    model = model_deepseek()
+    try:
+        d = _post(DEEPSEEK_URL, {"model": model, "temperature": 0.3, "max_tokens": num_predict,
+                                 "messages": [{"role": "system",
+                                               "content": "Anda penyunting akademik dan hukum yang teliti."},
                                               {"role": "user", "content": prompt}]},
-                  timeout=180, headers={"Authorization": f"Bearer {s and getattr(settings,'DEEPSEEK_API_KEY','') or os.environ.get('DEEPSEEK_API_KEY','')}"})
-        return {"ok": True, "jawaban": d["choices"][0]["message"]["content"].strip(), "model": DEEPSEEK_MODEL}
+                  timeout=300, headers={"Authorization": f"Bearer {key}"})
+        return {"ok": True, "jawaban": d["choices"][0]["message"]["content"].strip(), "model": model}
     except urllib.error.HTTPError as e:
         return {"ok": False, "pesan": f"DeepSeek menolak (HTTP {e.code})."}
     except Exception as e:

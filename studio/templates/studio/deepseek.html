@@ -1,0 +1,22 @@
+﻿{% extends "studio/base.html" %}{% block content %}
+<div class="card"><h1>DeepSeek Chat</h1>
+<p class="muted">Kunci disimpan di database aplikasi ini, bukan di kode. Bila kunci kosong, aplikasi tetap memakai Ollama lokal.</p>
+<p class="muted">Status: {% if status.aktif %}<span class="ok">aktif</span> ({{ status.model }}, sumber: {{ status.sumber }}){% else %}<span class="warn">belum aktif</span>{% endif %}
+{% if tersamar %} · kunci: <code>{{ tersamar }}</code>{% endif %}</p>
+{% if hasil %}<p class="{% if hasil.ok %}ok{% else %}bad{% endif %}">{{ hasil.pesan }}{% if hasil.model %} — model tersedia: {{ hasil.model|join:", " }}{% endif %}</p>{% endif %}
+</div>
+<div class="card"><h2>Isi Kunci</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="simpan">
+<label>API Key</label><input name="kunci" type="password" placeholder="sk-... (kosongkan bila tidak diubah)">
+<label>Model</label><select name="model">
+<option value="deepseek-chat" {% if model == "deepseek-chat" %}selected{% endif %}>deepseek-chat (cepat, umum)</option>
+<option value="deepseek-reasoner" {% if model == "deepseek-reasoner" %}selected{% endif %}>deepseek-reasoner (penalaran lebih dalam)</option>
+</select>
+<div style="margin-top:10px"><button type="submit">Simpan</button></div></form>
+<form method="post" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="aksi" value="uji">
+<button type="submit">Uji Koneksi</button></form>
+<form method="post" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="aksi" value="hapus">
+<button type="submit" onclick="return confirm('Hapus kunci DeepSeek dari aplikasi?')">Hapus Kunci</button></form>
+<p class="muted" style="margin-top:10px">Kunci diambil dari <code>platform.deepseek.com</code>. Data yang dikirim ke DeepSeek keluar dari laptop — jangan pakai untuk naskah yang belum boleh dipublikasikan.</p>
+</div>
+{% endblock %}
