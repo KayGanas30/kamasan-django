@@ -19,11 +19,17 @@ a{color:var(--marun)}.ok{color:#17743F}.bad{color:#B03A2E}.warn{color:#9C640C}.m
 .btn{display:inline-block;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:700;color:#fff;background:#7B1113;margin:3px 6px 3px 0}
 .btn2{background:#5C0C0E}.btn3{background:#8A6D14}.btn4{background:#fff;color:#7B1113;border:1px solid #7B1113}
 .kaki{margin-top:26px;text-align:center;color:var(--redup);font-size:11.5px}
+.pengguna{display:flex;align-items:center;gap:10px}
+.pengguna span{font-size:12px;color:var(--emas-muda);letter-spacing:.4px}
+.pengguna .keluar{background:rgba(255,255,255,.12);border:1px solid var(--emas);color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;margin:0}
+.pengguna .keluar:hover{background:var(--emas);color:#3E0708}
 </style></head><body>
 <div class="top"><a class="brand" href="/studio/"><img src="/static/brand/kamasan.svg" alt="Kamasan"><div><b>KAMASAN</b><span>Studio Hukum &amp; Kebijakan</span></div></a>
 <div><a href="/studio/">Hub</a><a href="/studio/mulai/">Mulai Cepat</a><a href="/studio/manuskrip/">Manuskrip</a>
-<a href="/studio/kemiripan/">Kemiripan</a><a href="/studio/template/">Template</a><a href="/studio/jurnal/">Jurnal</a><a href="/studio/politik/">Politik</a><a href="/studio/adat/">Adat</a><a href="/studio/sidang/">Sidang</a><a href="/studio/cerdas/">Cerdas</a><a href="/studio/online/">Online</a><a href="/studio/pustaka/">Pustaka</a><a href="/studio/glosarium/">Glosarium</a><a href="/studio/deepseek/">DeepSeek</a><a href="/studio/backup/">Backup</a><a href="/studio/pantau/">Pantau</a><a href="/admin/">Admin</a></div></div>
+<a href="/studio/kemiripan/">Kemiripan</a><a href="/studio/template/">Template</a><a href="/studio/jurnal/">Jurnal</a><a href="/studio/politik/">Politik</a><a href="/studio/adat/">Adat</a><a href="/studio/sidang/">Sidang</a><a href="/studio/cerdas/">Cerdas</a><a href="/studio/online/">Online</a><a href="/studio/pustaka/">Pustaka</a><a href="/studio/glosarium/">Glosarium</a><a href="/studio/deepseek/">DeepSeek</a><a href="/studio/backup/">Backup</a><a href="/studio/pantau/">Pantau</a><a href="/admin/">Admin</a></div>
+<div class="pengguna">{% if user.is_authenticated %}<span>{{ user.username }}</span><a href="/keluar/" class="keluar">Keluar</a>{% else %}<a href="/masuk/" class="keluar">Masuk</a>{% endif %}</div></div>
 <div class="wrap">{% block content %}{% endblock %}<div class="kaki">Kamasan — seniman pembuat parang. Ketajaman berpikir, ketelitian menempa.</div></div></body></html>
+
 
 
 

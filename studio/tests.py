@@ -375,3 +375,16 @@ class MasukTest(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(r.headers["Location"], "/studio/")
         self.assertEqual(self.client.get("/keluar/").status_code, 302)
+
+class KeluarTest(TestCase):
+    def test_tombol_keluar_tampil_dan_berfungsi(self):
+        from django.contrib.auth.models import User
+        u = User.objects.create_user(username="keluar1", password="x")
+        self.client.force_login(u)
+        halaman = self.client.get("/studio/")
+        self.assertContains(halaman, "Keluar")
+        self.assertContains(halaman, "keluar1")
+        r = self.client.get("/keluar/")
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r.headers["Location"], "/masuk/")
+        self.assertEqual(self.client.get("/studio/").status_code, 302)
