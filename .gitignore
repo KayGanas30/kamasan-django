@@ -2,3 +2,10 @@
 __pycache__/
 *.pyc
 *.rar
+
+cloudflared.exe
+tunnel.log
+tunnel.out
+tunnel-url.txt
+server*.log
+server*.err
