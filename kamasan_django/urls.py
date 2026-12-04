@@ -8,6 +8,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("analytics/", include("analytics.urls")),
     path("studio/", include("studio.urls")),
+    path("mata/", include("mata_kamasan.urls")),
     path("masuk/", auth_views.masuk),
     path("keluar/", auth_views.keluar),
     path("login/", extra_views.login_redirect),

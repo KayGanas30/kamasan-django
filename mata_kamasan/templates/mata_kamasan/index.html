@@ -1,0 +1,140 @@
+{% extends "studio/base.html" %}
+{% block title %}MATA KAMASAN - Kamasan Studio{% endblock %}
+{% block content %}
+
+{% if messages %}
+<div class="card" style="padding:12px 16px">
+  {% for m in messages %}
+    {% if m.tags == 'success' %}<div class="ok">{{ m }}</div>
+    {% elif m.tags == 'error' %}<div class="bad">{{ m }}</div>
+    {% else %}<div class="muted">{{ m }}</div>{% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h1>MATA KAMASAN</h1>
+  <p class="muted" style="margin-bottom:8px">
+    Kecerdasan akademik lokal yang berpijak pada konstitusi FH Universitas Cenderawasih.
+    Jawaban disusun dari {{ status.berkas }} dokumen konstitusi ({{ status.potongan }} potongan)
+    oleh model bahasa yang berjalan <b>di komputer ini</b> - naskah Anda tidak dikirim ke mana pun
+    kecuali Anda memilih DeepSeek.
+  </p>
+  <p class="muted" style="margin-bottom:0">
+    Mesin AI lokal: {% if status.lokal.aktif %}<span class="ok">aktif</span>
+      {% if status.lokal.model %}({{ status.lokal.model|join:", " }}){% endif %}
+    {% else %}<span class="warn">belum aktif</span> - jalankan Ollama lalu muat model
+      (<code>ollama pull qwen2.5:3b</code>){% endif %}
+    &middot; DeepSeek: {% if status.deepseek.aktif %}<span class="ok">aktif</span>
+    {% else %}<span class="warn">belum</span>{% endif %}
+    &middot; Pencarian: {{ status.rag }}{% if status.embedding %} ({{ status.embedding }}){% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <h2>Naskah yang sedang dikerjakan</h2>
+  <p class="muted">
+    Memori lintas sesi. Isi sekali, MATA KAMASAN akan terus memakainya walau browser ditutup,
+    sehingga Anda tidak perlu mengulang konteks naskah setiap bertanya.
+    {% if memori.diperbarui %}&middot; terakhir diperbarui {{ memori.diperbarui }}{% endif %}
+  </p>
+  <form method="post" action="/mata/memori/">
+    {% csrf_token %}
+    <label>Judul naskah</label>
+    <input name="judul" value="{{ memori.profil.judul }}" placeholder="mis. Pengakuan Hak Ulayat dalam Otonomi Khusus Papua">
+    <label>Jurnal target</label>
+    <input name="jurnal" value="{{ memori.profil.jurnal }}" placeholder="mis. Journal of Legal Pluralism">
+    <label>Bidang</label>
+    <input name="bidang" value="{{ memori.profil.bidang }}" placeholder="hukum adat, tata negara, kesehatan tropis">
+    <label>Tahap</label>
+    <input name="tahap" value="{{ memori.profil.tahap }}" placeholder="menulis draf / menunggu review / revisi mayor">
+    <label>Catatan tetap</label>
+    <textarea name="catatan" rows="2" placeholder="mis. responden 12 kepala suku di Nabire; wajib pakai OSCOLA">{{ memori.profil.catatan }}</textarea>
+    <p><button type="submit">Simpan memori</button></p>
+  </form>
+  {% if memori_terisi %}
+  <form method="post" action="/mata/memori/hapus/">
+    {% csrf_token %}
+    <button type="submit" class="btn4" style="font-size:12px">Hapus memori</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if riwayat %}
+<div class="card">
+  <h2>Percakapan</h2>
+  {% for g in riwayat %}
+  <div style="border-top:1px solid #E4DAC4;padding-top:12px;margin-top:12px">
+    <p style="margin:0 0 6px"><b>Anda ({{ g.waktu }})</b><br>{{ g.tanya }}</p>
+    <div style="background:#FFFDF8;border:1px solid #E4DAC4;border-radius:10px;padding:12px">
+      <pre style="white-space:pre-wrap;margin:0;font-family:inherit;font-size:13.5px">{{ g.jawab }}</pre>
+    </div>
+    <p class="muted" style="margin:6px 0 0;font-size:11.5px">
+      {{ g.model }}{% if g.provider == 'deepseek' %} (DeepSeek){% else %} (lokal){% endif %}
+      {% if g.rujukan %} &middot; rujukan: {{ g.rujukan|join:" · " }}{% endif %}
+    </p>
+  </div>
+  {% endfor %}
+  <p style="margin-top:14px"><a class="btn btn4" href="/mata/reset/">Bersihkan percakapan</a></p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Tanya MATA KAMASAN</h2>
+  <form method="post" action="/mata/tanya/">
+    {% csrf_token %}
+    <label>Pertanyaan atau tugas</label>
+    <textarea name="pertanyaan" rows="4" required
+      placeholder="mis. Susun cover letter untuk jurnal Scopus Q2 bidang hukum adat Papua."></textarea>
+    <label>Mesin</label>
+    <select name="provider">
+      <option value="lokal">Lokal (Ollama) - data tidak keluar dari laptop</option>
+      <option value="deepseek">DeepSeek (butuh kunci di /studio/deepseek/)</option>
+    </select>
+    <label>Model lokal</label>
+    <select name="model">
+      <option value="">Otomatis ({{ status.model_disarankan|default:"pilih yang terpasang" }})</option>
+      {% for m in status.model %}
+        <option value="{{ m }}">{{ m }}{% if m == status.model_disarankan %} - disarankan, paling cepat{% endif %}</option>
+      {% endfor %}
+    </select>
+    <p class="muted" style="font-size:11.5px;margin:6px 0 0">
+      Model kecil lebih cepat di CPU. Model lokal tidak mengirim naskah Anda ke internet.
+    </p>
+    <p><button type="submit">Tanya</button></p>
+  </form>
+
+  <p class="muted" style="margin-bottom:6px">Coba contoh:</p>
+  <p style="margin:0">
+    {% for c in contoh %}
+      <form method="post" action="/mata/tanya/" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="pertanyaan" value="{{ c }}">
+        <button type="submit" class="btn btn4" style="font-size:11.5px;padding:6px 10px;margin:2px">{{ c|truncatechars:52 }}</button>
+      </form>
+    {% endfor %}
+  </p>
+</div>
+
+<div class="card">
+  <h2>Otak MATA KAMASAN</h2>
+  <p class="muted">
+    {{ status.berkas }} berkas berikut dibaca setiap kali menjawab. Klik untuk memeriksa isinya;
+    perbaiki dokumennya dan AI langsung memakai versi baru.
+  </p>
+  <p style="margin:0 0 10px">
+    {% for b in berkas %}
+      <a class="btn btn4" style="font-size:11.5px;padding:6px 10px;margin:2px"
+         href="/mata/berkas/{{ b.nama }}/">{{ b.judul }}</a>
+    {% endfor %}
+  </p>
+  <form method="post" action="/mata/indeks/">
+    {% csrf_token %}
+    <button type="submit" class="btn btn3" style="font-size:12px">Masukkan juga ke indeks AI Studio</button>
+  </form>
+  <p class="muted" style="margin:8px 0 0;font-size:11.5px">
+    Opsional. Tanpa langkah ini pun MATA KAMASAN sudah membaca dokumen di atas; indeks berguna
+    agar dokumen ikut terbaca modul Kecerdasan Lokal dan pencarian Studio.
+  </p>
+</div>
+{% endblock %}
