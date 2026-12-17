@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 *.rar
+*.zip
 
 cloudflared.exe
 tunnel.log
