@@ -29,6 +29,8 @@
     {% else %}<span class="warn">belum</span>{% endif %}
     &middot; Pencarian: {{ status.rag }}{% if status.embedding %} ({{ status.embedding }}){% endif %}
   </p>
+  <p class="muted" style="margin:8px 0 0"><b>{{ status.konteks_aktif }}</b> &middot;
+    <a href="/studio/glosarium/kamus-biak/">Buka Kamus Biak</a></p>
 </div>
 
 <div class="card">
@@ -40,17 +42,19 @@
   </p>
   <form method="post" action="/mata/memori/">
     {% csrf_token %}
-    <label>Judul naskah</label>
-    <input name="judul" value="{{ memori.profil.judul }}" placeholder="mis. Pengakuan Hak Ulayat dalam Otonomi Khusus Papua">
-    <label>Jurnal target</label>
-    <input name="jurnal" value="{{ memori.profil.jurnal }}" placeholder="mis. Journal of Legal Pluralism">
-    <label>Bidang</label>
-    <input name="bidang" value="{{ memori.profil.bidang }}" placeholder="hukum adat, tata negara, kesehatan tropis">
-    <label>Tahap</label>
-    <input name="tahap" value="{{ memori.profil.tahap }}" placeholder="menulis draf / menunggu review / revisi mayor">
-    <label>Catatan tetap</label>
-    <textarea name="catatan" rows="2" placeholder="mis. responden 12 kepala suku di Nabire; wajib pakai OSCOLA">{{ memori.profil.catatan }}</textarea>
-    <p><button type="submit">Simpan memori</button></p>
+    <div class="form-grid">
+      <div><label for="judul-memori">Judul naskah</label>
+      <input id="judul-memori" name="judul" value="{{ memori.profil.judul }}" placeholder="mis. Pengakuan Hak Ulayat dalam Otonomi Khusus Papua"></div>
+      <div><label for="jurnal-memori">Jurnal target</label>
+      <input id="jurnal-memori" name="jurnal" value="{{ memori.profil.jurnal }}" placeholder="mis. Journal of Legal Pluralism"></div>
+      <div><label for="bidang-memori">Bidang</label>
+      <input id="bidang-memori" name="bidang" value="{{ memori.profil.bidang }}" placeholder="hukum adat, tata negara, kesehatan tropis"></div>
+      <div><label for="tahap-memori">Tahap</label>
+      <input id="tahap-memori" name="tahap" value="{{ memori.profil.tahap }}" placeholder="menulis draf / menunggu review / revisi mayor"></div>
+      <div class="lebar"><label for="catatan-memori">Catatan tetap</label>
+      <textarea id="catatan-memori" name="catatan" rows="3" placeholder="mis. responden 12 kepala suku di Nabire; wajib pakai OSCOLA">{{ memori.profil.catatan }}</textarea></div>
+    </div>
+    <div class="form-actions"><button type="submit">Simpan memori</button></div>
   </form>
   {% if memori_terisi %}
   <form method="post" action="/mata/memori/hapus/">

@@ -1,0 +1,70 @@
+{% extends "studio/base.html" %}
+{% load l10n %}
+{% block title %}Hasil Terjemahan - Kamasan Studio{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h1>{{ r.judul }}</h1>
+  <p class="muted" style="margin-bottom:6px">
+    Berkas: {{ r.nama_file }} ({{ r.ukuran_file|filesizeformat }}) &middot;
+    {{ r.dibuat|date:"d M Y H:i" }} &middot;
+    Bahasa: {{ label_sumber }} &rarr; {{ label_target }} &middot;
+    {{ r.jumlah_karakter }} karakter
+  </p>
+  <p class="muted" style="margin-bottom:6px">
+    Mesin/Provider: <b>{{ provider_label }}</b>{% if r.provider %} <span style="font-size:11.5px">({{ r.provider }})</span>{% endif %}
+  </p>
+  {% if r.catatan %}<p class="muted" style="margin:0 0 8px">{{ r.catatan }}</p>{% endif %}
+  <p class="warn" style="margin:8px 0 10px"><b>Catatan:</b> {{ catatan_otomatis }}</p>
+  <p style="margin:0">
+    <a class="btn" href="/studio/glosarium/terjemah-dokumen/{{ r.pk }}/unduh/docx/">Unduh Word (.docx)</a>
+    <a class="btn btn2" href="/studio/glosarium/terjemah-dokumen/{{ r.pk }}/unduh/pdf/">Unduh PDF</a>
+    <a class="btn btn3" href="/studio/glosarium/terjemah-dokumen/{{ r.pk }}/unduh/txt/">Unduh Teks (.txt)</a>
+    {% if ada_asli %}<a class="btn btn4" href="/studio/glosarium/terjemah-dokumen/{{ r.pk }}/asli/">Unduh Berkas Asli</a>{% endif %}
+    <a class="btn btn4" href="/studio/glosarium/terjemah-dokumen/">Terjemah Dokumen Lain</a>
+  </p>
+</div>
+
+{% if peringatan %}
+<div class="card" style="border-color:#9C640C">
+  <p class="warn" style="margin:0"><b>Peringatan:</b> {{ peringatan }}</p>
+</div>
+{% endif %}
+
+{% if cakupan %}
+<div class="card">
+  <h2>Cek Cakupan Kamus</h2>
+  <p class="muted" style="margin:0 0 6px">
+    Total kata: <b>{{ cakupan.total_kata }}</b> &middot;
+    Ditemukan di kamus: <b class="ok">{{ cakupan.persen_kamus|unlocalize }}%</b> ({{ cakupan.kata_ditemukan }} kata) &middot;
+    Fallback ke AI: <b class="warn">{{ cakupan.persen_fallback_ai|unlocalize }}%</b> ({{ cakupan.kata_fallback_ai }} kata)
+  </p>
+  {% if not cakupan.memakai_kamus %}
+  <p class="muted" style="margin:0 0 6px">{{ cakupan.catatan }}</p>
+  {% endif %}
+  {% if cakupan.tidak_ditemukan %}
+  <p class="muted" style="margin:0">Kata tidak ditemukan di kamus (maks 20):</p>
+  <p style="margin:4px 0 0">
+    {% for k in cakupan.tidak_ditemukan %}<span style="display:inline-block;background:#FFFDF8;border:1px solid #E4DAC4;border-radius:8px;padding:3px 8px;margin:2px;font-size:12px">{{ k }}</span>{% endfor %}
+  </p>
+  {% elif cakupan.memakai_kamus %}
+  <p class="ok" style="margin:0">Semua kata ditemukan di kamus.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Hasil Terjemahan ({{ label_target }})</h2>
+  <div style="background:#FFFDF8;border:1px solid #E4DAC4;border-radius:10px;padding:12px;max-height:520px;overflow:auto">
+    <pre style="white-space:pre-wrap;margin:0;font-family:inherit;font-size:13.5px">{{ r.teks_hasil }}</pre>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Teks Asli ({{ label_sumber }})</h2>
+  <div style="background:#FFFDF8;border:1px solid #E4DAC4;border-radius:10px;padding:12px;max-height:360px;overflow:auto">
+    <pre style="white-space:pre-wrap;margin:0;font-family:inherit;font-size:13.5px">{{ r.teks_asli }}</pre>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "studio/base.html" %}
+{% block title %}Ganti sandi — Kamasan Analytics{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Ganti Sandi</h1>
+  {% if request.kamasan_profile.must_change_password %}
+    <p class="warn">Sandi sementara harus diganti sebelum menggunakan aplikasi.</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="muted">{{ field.help_text|safe }}</div>{% endif %}
+      {% for error in field.errors %}<div class="bad">{{ error }}</div>{% endfor %}
+    {% endfor %}
+    <div class="form-actions"><button type="submit">Simpan sandi baru</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,4 +1,4 @@
-﻿.venv-django/
+﻿.venv-django*/
 __pycache__/
 *.pyc
 *.rar
@@ -9,3 +9,17 @@ tunnel.out
 tunnel-url.txt
 server*.log
 server*.err
+
+# Data lokal, rahasia, dan berkas besar (jangan di-commit)
+.env
+.env.*
+db.sqlite3
+db.sqlite3.*
+media/
+logs/
+backups/
+*.bak
+
+# Sumber kamus besar (PDF/audio)
+data/sources/*.pdf
+data/sources/*.mp3

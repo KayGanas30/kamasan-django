@@ -1,0 +1,152 @@
+{% extends "studio/base.html" %}
+{% load l10n %}
+{% block title %}Terjemah Dokumen - Kamasan Studio{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h1>Terjemah Dokumen</h1>
+  <p class="muted" style="margin-bottom:6px">
+    Unggah dokumen Word (.docx) atau PDF (.pdf) berbahasa Biak atau bahasa lain untuk
+    diterjemahkan ke bahasa target. Bila sumber/target melibatkan Bahasa Biak, padanan
+    diambil dari <a href="/studio/glosarium/kamus-biak/">Kamus Biak</a> lebih dulu, lalu
+    bagian di luar kamus diterjemahkan oleh MATA KAMASAN.
+  </p>
+  <p class="muted" style="margin:0">
+    Batas: maksimal {{ maks_mb }} MB, PDF maksimal {{ maks_halaman }} halaman,
+    teks maksimal {{ maks_karakter }} karakter.
+  </p>
+  <p class="warn" style="margin:8px 0 0"><b>Catatan:</b> {{ catatan_otomatis }}</p>
+  <p style="margin:10px 0 0">
+    <a class="btn btn4" href="/studio/glosarium/kamus-biak/">Buka Kamus Biak</a>
+    <a class="btn btn4" href="/studio/glosarium/">Kembali ke Glosarium</a>
+  </p>
+</div>
+
+{% if galat %}
+<div class="card" style="border-color:#B03A2E">
+  <p class="bad" style="margin:0"><b>Gagal:</b> {{ galat }}</p>
+</div>
+{% endif %}
+
+{% if cakupan %}
+<div class="card">
+  <h2>Cek Cakupan Kamus</h2>
+  <p class="muted" style="margin:0 0 6px">
+    Total kata: <b>{{ cakupan.total_kata }}</b> &middot;
+    Ditemukan di kamus: <b class="ok">{{ cakupan.persen_kamus|unlocalize }}%</b> ({{ cakupan.kata_ditemukan }} kata) &middot;
+    Fallback ke AI: <b class="warn">{{ cakupan.persen_fallback_ai|unlocalize }}%</b> ({{ cakupan.kata_fallback_ai }} kata)
+  </p>
+  {% if not cakupan.memakai_kamus %}
+  <p class="muted" style="margin:0 0 6px">{{ cakupan.catatan }}</p>
+  {% endif %}
+  {% if cakupan.tidak_ditemukan %}
+  <p class="muted" style="margin:0">Kata tidak ditemukan di kamus (maks 20):</p>
+  <p style="margin:4px 0 0">
+    {% for k in cakupan.tidak_ditemukan %}<span style="display:inline-block;background:#FFFDF8;border:1px solid #E4DAC4;border-radius:8px;padding:3px 8px;margin:2px;font-size:12px">{{ k }}</span>{% endfor %}
+  </p>
+  {% elif cakupan.memakai_kamus %}
+  <p class="ok" style="margin:0">Semua kata ditemukan di kamus.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Status mesin AI</h2>
+  <p class="muted" style="margin:0 0 4px">
+    DeepSeek (online):
+    {% if status_ai.deepseek_aktif %}<span class="ok"><b>aktif</b></span>{% else %}<span class="warn"><b>tidak aktif</b></span>{% endif %}
+    &middot; Kunci API:
+    {% if status_ai.deepseek_kunci_terbaca %}<span class="ok">terbaca</span>{% else %}<span class="warn">tidak terbaca</span>{% endif %}
+    {% if status_ai.deepseek_model %}({{ status_ai.deepseek_model }}){% endif %}
+    &middot; Sumber: {{ status_ai.deepseek_sumber|default:"-" }}
+  </p>
+  <p class="muted" style="margin:0 0 4px">
+    Ollama (lokal):
+    {% if status_ai.ollama_aktif %}<span class="ok"><b>aktif</b></span>{% if status_ai.ollama_model %} ({{ status_ai.ollama_model|join:", " }}){% endif %}{% else %}<span class="warn"><b>tidak aktif</b></span>{% endif %}
+    &middot; Provider otomatis: {{ status_ai.provider_otomatis_label }}
+  </p>
+  <p class="muted" style="margin:0;font-size:11.5px">
+    Jika kedua mesin AI tidak aktif, pasangan bahasa non-Biak (mis. Indonesia&rarr;Inggris) tidak dapat
+    diterjemahkan dan tidak akan dikembalikan sebagai teks asli.
+  </p>
+</div>
+
+<div class="card">
+  <h2>Unggah dokumen</h2>
+  {% if kamasan_role == 'reviewer' %}
+  <p class="muted">Akun reviewer hanya memiliki akses baca. Unggah dokumen dilakukan oleh penulis, analis, atau pengelola jurnal.</p>
+  {% else %}
+  <form method="post" enctype="multipart/form-data" action="/studio/glosarium/terjemah-dokumen/">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="lebar">
+        <label for="unggah-berkas">Berkas (.docx atau .pdf, maks {{ maks_mb }} MB)</label>
+        <input id="unggah-berkas" type="file" name="berkas" required
+               accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+      </div>
+      <div>
+        <label for="pilih-sumber">Bahasa sumber</label>
+        <select id="pilih-sumber" name="bahasa_sumber">
+          {% for kode, label in bahasa_sumber %}
+          <option value="{{ kode }}"{% if sumber_terpilih == kode %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="pilih-target">Bahasa target</label>
+        <select id="pilih-target" name="bahasa_target">
+          {% for kode, label in bahasa_target %}
+          <option value="{{ kode }}"{% if target_terpilih == kode %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="lebar">
+        <label for="pilih-provider">Mesin AI (untuk bagian di luar kamus / pasangan non-Biak)</label>
+        <select id="pilih-provider" name="provider">
+          {% for kode, label in provider_pilihan %}
+          <option value="{{ kode }}"{% if provider_terpilih == kode %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <p class="muted" style="margin:8px 0 0;font-size:11.5px">
+      Deteksi otomatis memakai stopword Indonesia vs Inggris dan ambang kecocokan Kamus Biak.
+      Pasangan non-Biak (mis. Indonesia&rarr;Inggris) langsung memakai AI, tanpa Kamus Biak.
+      Berkas hanya dikirim ke layanan luar bila Anda memakai DeepSeek yang sudah dikonfigurasi;
+      AI Lokal (Ollama) hanya dipanggil bila aktif. Kegagalan AI ditampilkan sebagai error,
+      bukan teks asli.
+    </p>
+    <div class="form-actions"><button type="submit">Terjemahkan</button></div>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Riwayat terjemahan</h2>
+  {% if riwayat %}
+  <div class="tabel-gulir">
+    <table>
+      <tr>
+        <th>Waktu</th>
+        <th>Berkas</th>
+        <th>Arah</th>
+        <th>Mesin</th>
+        <th>Aksi</th>
+      </tr>
+      {% for r in riwayat %}
+      <tr>
+        <td>{{ r.dibuat|date:"d M Y H:i" }}</td>
+        <td>{{ r.nama_file }}</td>
+        <td>{{ r.label_sumber }} &rarr; {{ r.label_target }}</td>
+        <td>{% if r.peringatan %}<span class="warn">{{ r.label_provider }}</span>{% else %}{{ r.label_provider }}{% endif %}</td>
+        <td><a href="/studio/glosarium/terjemah-dokumen/{{ r.pk }}/">Buka</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Belum ada riwayat terjemahan dokumen. Unggah berkas pertama Anda di atas.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

@@ -1,7 +1,51 @@
 ﻿from django.db import models
+from django.conf import settings
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
+
+
+class UserProfile(models.Model):
+    ROLE_CHOICES = [
+        ("penulis", "Penulis / Editor Naskah"),
+        ("analis", "Analis Riset / Hukum"),
+        ("pengelola_jurnal", "Pengelola Jurnal / Pustaka"),
+        ("reviewer", "Reviewer / Pembaca"),
+    ]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="kamasan_profile")
+    role = models.CharField(max_length=30, choices=ROLE_CHOICES, default="penulis")
+    must_change_password = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.user.username} ({self.get_role_display()})"
+
+
+class DataAccess(models.Model):
+    VIEW = "view"
+    EDIT = "edit"
+    PERMISSION_CHOICES = [(VIEW, "Lihat"), (EDIT, "Ubah")]
+
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.CharField(max_length=64)
+    content_object = GenericForeignKey("content_type", "object_id")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="akses_data")
+    permission = models.CharField(max_length=10, choices=PERMISSION_CHOICES, default=VIEW)
+    granted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name="pemberian_akses_data")
+    dibuat = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("content_type", "object_id", "user"),
+                                    name="unik_akses_data_pengguna"),
+        ]
 
 
 class StudioRiwayat(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="studio_riwayat")
     judul = models.CharField(max_length=255)
     jumlah_kalimat = models.IntegerField(default=0)
     jumlah_kata = models.IntegerField(default=0)
@@ -14,6 +58,8 @@ class StudioRiwayat(models.Model):
 
 
 class JurnalNaskah(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="jurnal_naskah")
     judul = models.CharField(max_length=255)
     abstrak = models.TextField(blank=True)
     isi = models.TextField(blank=True)
@@ -37,6 +83,8 @@ class JurnalProfil(models.Model):
 
 
 class PolRegulasi(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="pol_regulasi")
     jenis = models.CharField(max_length=20)
     nomor = models.CharField(max_length=50, blank=True)
     tahun = models.CharField(max_length=10, blank=True)
@@ -49,6 +97,8 @@ class PolRegulasi(models.Model):
 
 
 class AdatIstilah(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="adat_istilah")
     istilah = models.CharField(max_length=100)
     makna = models.CharField(max_length=255, blank=True)
     kategori = models.CharField(max_length=50, blank=True)
@@ -58,6 +108,8 @@ class AdatIstilah(models.Model):
 
 
 class SidPerkara(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="sid_perkara")
     nomor = models.CharField(max_length=100, blank=True)
     judul = models.CharField(max_length=255)
     pokok = models.TextField(blank=True)
@@ -68,6 +120,8 @@ class SidPerkara(models.Model):
 
 
 class SidArgumen(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="sid_argumen")
     perkara_id = models.IntegerField()
     pihak = models.CharField(max_length=30)
     jenis = models.CharField(max_length=30)
@@ -79,6 +133,8 @@ class SidArgumen(models.Model):
 
 
 class SidPreseden(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="sid_preseden")
     nomor = models.CharField(max_length=100, blank=True)
     judul = models.CharField(max_length=255)
     tahun = models.CharField(max_length=10, blank=True)
@@ -90,6 +146,8 @@ class SidPreseden(models.Model):
 
 
 class Manuskrip(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="manuskrip")
     judul = models.CharField(max_length=255)
     target = models.CharField(max_length=150, blank=True)
     bahan = models.TextField(blank=True)
@@ -123,6 +181,8 @@ class ManuskripTerjemahan(models.Model):
         unique_together = ("manuskrip", "lang", "nama")
 
 class PolPeristiwa(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="pol_peristiwa")
     tanggal = models.CharField(max_length=20)
     isu = models.CharField(max_length=255)
     aktor = models.CharField(max_length=150, blank=True)
@@ -134,6 +194,8 @@ class PolPeristiwa(models.Model):
 
 
 class AdatDampak(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="adat_dampak")
     kebijakan = models.TextField()
     wilayah = models.CharField(max_length=150, blank=True)
     skor = models.FloatField(default=0)
@@ -144,6 +206,8 @@ class AdatDampak(models.Model):
 
 
 class AdatFpic(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="adat_fpic")
     proyek = models.CharField(max_length=255)
     wilayah = models.CharField(max_length=150, blank=True)
     langkah = models.TextField(default="{}")
@@ -153,7 +217,9 @@ class AdatFpic(models.Model):
 
 
 class AIBerkas(models.Model):
-    path = models.CharField(max_length=500, unique=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="ai_berkas")
+    path = models.CharField(max_length=500)
     judul = models.CharField(max_length=255)
     ekstensi = models.CharField(max_length=10, blank=True)
     ukuran = models.BigIntegerField(default=0)
@@ -161,6 +227,9 @@ class AIBerkas(models.Model):
 
     class Meta:
         db_table = "studio_ai_berkas"
+        constraints = [
+            models.UniqueConstraint(fields=("owner", "path"), name="unik_berkas_ai_pengguna"),
+        ]
 
 
 class AIPotongan(models.Model):
@@ -201,7 +270,9 @@ class Pengaturan(models.Model):
         cls.objects.update_or_create(kunci=kunci, defaults={"nilai": nilai})
 
 class Rujukan(models.Model):
-    doi = models.CharField(max_length=120, unique=True, blank=True, null=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="rujukan")
+    doi = models.CharField(max_length=120, blank=True, null=True)
     penulis = models.CharField(max_length=300, blank=True)
     tahun = models.CharField(max_length=10, blank=True)
     judul = models.CharField(max_length=400)
@@ -215,6 +286,9 @@ class Rujukan(models.Model):
     class Meta:
         db_table = "studio_rujukan"
         ordering = ["penulis", "tahun"]
+        constraints = [
+            models.UniqueConstraint(fields=("owner", "doi"), name="unik_doi_rujukan_pengguna"),
+        ]
 
     def apa(self):
         p = self.penulis or "Tanpa penulis"

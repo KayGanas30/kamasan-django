@@ -25,6 +25,11 @@ from studio.services import cerdas
 
 from . import embedding, memori as memori_mod
 
+try:  # modul kamus opsional; MATA KAMASAN tetap jalan bila tabel belum siap
+    from kamus_biak import services as kamus_biak
+except Exception:  # pragma: no cover
+    kamus_biak = None
+
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
 _vektor_cache: dict = {"sidik": "", "model": "", "vektor": []}
@@ -63,6 +68,8 @@ ATURAN = """ATURAN WAJIB:
    periksa), bukan sekadar saran.
 6. Ringkas: maksimal 250 kata kecuali pengguna meminta dokumen panjang.
 7. Akhiri dengan baris "Rujukan konstitusi: <nama berkas>" bila memakai konteks.
+8. Bila blok [KAMUS BAHASA BIAK] tersedia, pakai definisi dari kamus aplikasi untuk
+   istilah Biak yang ditanyakan dan tampilkan definisinya sebelum menjawab.
 """
 
 
@@ -89,6 +96,33 @@ def baca_berkas(nama: str) -> str:
         return jalur.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return ""
+
+
+def jumlah_kamus() -> int:
+    """Jumlah entri Kamus Bahasa Biak yang tersedia di database."""
+    if kamus_biak is None:
+        return 0
+    try:
+        return kamus_biak.jumlah_entri()
+    except Exception:
+        return 0
+
+
+def definisi_kamus(pertanyaan: str) -> list[dict]:
+    """Ambil definisi Kamus Biak untuk istilah Biak yang disebut pengguna."""
+    if kamus_biak is None:
+        return []
+    try:
+        return kamus_biak.cari_istilah(pertanyaan)
+    except Exception:
+        return []
+
+
+def konteks_aktif() -> str:
+    """Ringkasan konteks aktif yang ditampilkan di halaman MATA KAMASAN."""
+    n_dokumen = len([b for b in daftar_berkas() if b["ada"]])
+    return (f"Konteks aktif: {n_dokumen} dokumen konstitusi FH Uncen + "
+            f"Kamus Biak ({jumlah_kamus()} entri)")
 
 
 def _potong(teks: str, ukuran: int = 700, tumpang: int = 120) -> list[str]:
@@ -151,7 +185,7 @@ def _vektor_korpus(bagian: list[dict]) -> list[list[float]]:
     return []
 
 
-def cari(pertanyaan: str, batas: int = 4) -> list[dict]:
+def cari(pertanyaan: str, batas: int = 4, user=None) -> list[dict]:
     """Ambil bagian paling relevan: gabungan skor kata kunci dan embedding lokal.
 
     Skor kata kunci memakai IDF dan bobot judul; bila model embedding tersedia
@@ -214,13 +248,11 @@ def cari(pertanyaan: str, batas: int = 4) -> list[dict]:
     hasil.sort(key=lambda x: x["skor"], reverse=True)
 
     # Gabungkan dengan indeks berkas milik Studio (bila pengguna sudah mengindeks folder).
-    try:
-        for k in cerdas.cari(pertanyaan, batas=2):
+    if user is not None:
+        for k in cerdas.cari(pertanyaan, user=user, batas=2):
             judul = k.get("judul", "Indeks Studio")
             hasil.append({"berkas": judul, "judul": judul, "teks": k.get("teks", ""),
                           "skor": 50.0, "kosinus": 0.0, "sumber": "indeks"})
-    except Exception:
-        pass
 
     # Buang potongan kembar, batasi panjang tiap potongan agar prompt tetap ringan.
     unik, sidik = [], set()
@@ -246,21 +278,30 @@ def sistem_prompt() -> str:
 
 
 def susun_prompt(pertanyaan: str, konteks: list[dict], riwayat: list[dict] | None = None,
-                 memori: dict | None = None) -> str:
-    """Susun prompt lengkap: persona + memori kerja + konteks + riwayat + pertanyaan."""
+                 memori: dict | None = None, kamus: list[dict] | None = None) -> str:
+    """Susun prompt lengkap: persona + memori + kamus + konteks + riwayat + pertanyaan."""
     blok_konteks = "\n\n".join(
         f"[{k['judul']} - {k['berkas']}]\n{k['teks']}" for k in konteks
     ) or "[tidak ada bagian konstitusi yang cocok]"
 
     blok_memori = memori_mod.blok(memori) if memori else ""
 
+    blok_kamus = ""
+    if kamus and kamus_biak is not None:
+        try:
+            isi_kamus = kamus_biak.blok_prompt(kamus)
+        except Exception:
+            isi_kamus = ""
+        if isi_kamus:
+            blok_kamus = ("[KAMUS BAHASA BIAK - definisi dari kamus aplikasi]\n"
+                          + isi_kamus + "\n\n")
+
     blok_riwayat = ""
     for giliran in (riwayat or [])[-2:]:
         blok_riwayat += f"\nPengguna: {giliran.get('tanya', '')}\nMATA KAMASAN: {giliran.get('jawab', '')[:250]}"
 
     return f"""{sistem_prompt()}
-{blok_memori + chr(10) if blok_memori else ''}
-[KONTEKS]
+{blok_memori + chr(10) if blok_memori else ''}{blok_kamus}[KONTEKS]
 {blok_konteks}
 {('[RIWAYAT SINGKAT]' + blok_riwayat) if blok_riwayat else ''}
 
@@ -298,14 +339,15 @@ def _panggil_ai(prompt: str, provider: str, model: str, num_predict: int) -> dic
 
 # ------------------------------------------------------------------- tanya
 def tanya(pertanyaan: str, provider: str = "lokal", riwayat: list[dict] | None = None,
-          maks_token: int = 700, model: str = "", memori: dict | None = None) -> dict:
+          maks_token: int = 700, model: str = "", memori: dict | None = None, user=None) -> dict:
     """Jawab pertanyaan dengan AI lokal (atau DeepSeek) berbasis konstitusi + memori."""
     pertanyaan = (pertanyaan or "").strip()
     if len(pertanyaan) < 3:
         return {"ok": False, "pesan": "Pertanyaan terlalu pendek."}
 
-    konteks = cari(pertanyaan)
-    prompt = susun_prompt(pertanyaan, konteks, riwayat, memori)
+    entri_kamus = definisi_kamus(pertanyaan)
+    konteks = cari(pertanyaan, user=user)
+    prompt = susun_prompt(pertanyaan, konteks, riwayat, memori, kamus=entri_kamus)
     hasil = _panggil_ai(prompt, provider, model, maks_token)
 
     if not hasil.get("ok"):
@@ -313,15 +355,30 @@ def tanya(pertanyaan: str, provider: str = "lokal", riwayat: list[dict] | None =
         if provider != "deepseek" and "Ollama" in pesan:
             pesan += (" Jalankan Ollama (mis. `ollama serve` lalu `ollama pull qwen2.5:3b`), "
                       "atau pilih DeepSeek bila kuncinya sudah diisi di /studio/deepseek/.")
-        return {"ok": False, "pesan": pesan, "konteks": konteks}
+        return {"ok": False, "pesan": pesan, "konteks": konteks,
+                "definisi_kamus": entri_kamus}
+
+    jawaban = hasil.get("jawaban", "")
+    if entri_kamus and kamus_biak is not None:
+        try:
+            awalan = kamus_biak.blok_jawaban(entri_kamus)
+        except Exception:
+            awalan = ""
+        if awalan:
+            jawaban = f"{awalan}\n\n{jawaban}" if jawaban else awalan
+
+    rujukan = {k["judul"] for k in konteks}
+    if entri_kamus:
+        rujukan.add("Kamus Bahasa Biak")
 
     return {
         "ok": True,
-        "jawaban": hasil.get("jawaban", ""),
+        "jawaban": jawaban,
         "model": hasil.get("model", model or pilih_model()),
         "provider": provider,
         "konteks": konteks,
-        "rujukan": sorted({k["judul"] for k in konteks}),
+        "rujukan": sorted(rujukan),
+        "definisi_kamus": entri_kamus,
     }
 
 
@@ -340,6 +397,8 @@ def status() -> dict:
         "rag": "hibrida (kata kunci + embedding)" if embedding.model_embed() else "kata kunci",
         "berkas": len([b for b in daftar_berkas() if b["ada"]]),
         "potongan": len(korpus()),
+        "kamus_biak": jumlah_kamus(),
+        "konteks_aktif": konteks_aktif(),
     }
 
 

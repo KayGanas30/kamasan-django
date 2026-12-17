@@ -1,13 +1,25 @@
 ﻿{% extends "studio/base.html" %}{% block content %}
 <div class="card"><h1>Glosarium Terjemahan Jurnal</h1>
-<p class="muted">Istilah hukum Indonesia dipadankan ke 中文, 日本語, 한국어 agar terjemahan konsisten di seluruh naskah.</p>
-<p class="muted">Bahasa didukung: {% for k, v in bahasa.items %}{{ v.label }}{% if not forloop.last %} · {% endif %}{% endfor %}</p></div>
+<p class="muted">Istilah hukum dan akademik Indonesia dipadankan ke English, Русский, 中文, 日本語, 한국어 agar terjemahan konsisten di seluruh naskah.</p>
+<p class="muted">Bahasa didukung: {% for k, v in bahasa.items %}{{ v.label }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+<p><a class="btn" href="/studio/glosarium/kamus-biak/">Buka Kamus Bahasa Biak</a>
+<a class="btn btn3" href="/studio/glosarium/terjemah-dokumen/">Terjemah Dokumen (Word/PDF)</a></p></div>
+<div class="card"><h2>Cara menggunakan</h2>
+<ol>
+  <li>Buka <a href="/studio/manuskrip/">Manuskrip</a>, lalu pilih naskah yang ingin diterjemahkan.</li>
+  <li>Pada bagian tertentu, pilih mesin terjemahan lalu klik kode bahasa, atau gunakan bagian <b>Terjemahkan Seluruh Naskah</b> untuk semua bagian yang terisi. English memakai gaya jurnal ilmiah; Russian memakai gaya ilmiah formal.</li>
+  <li>Hasil terjemahan disimpan terpisah dari teks asli. Periksa dan sunting hasilnya sebelum digunakan.</li>
+  <li>Setelah semua bagian selesai, unduh DOCX atau PDF pada bahasa tujuan.</li>
+</ol>
+<p class="muted">Glosarium ini adalah referensi baca-saja. Padanan istilah dan aturan gaya dimasukkan otomatis ke instruksi AI setiap kali Anda memakai tombol terjemahan di halaman manuskrip; tidak perlu menyalin daftar istilah ini.</p>
+<p class="warn"><b>Perhatian:</b> ekspor bahasa tujuan masih memakai teks asli untuk bagian yang belum memiliki terjemahan. Terjemahkan semua bagian yang diperlukan dan periksa hasil ekspor agar dokumen tidak tercampur bahasa.</p>
+</div>
 <div class="card"><h2>{{ glosarium|length }} istilah</h2>
-<table><tr><th>Indonesia</th><th>中文</th><th>日本語</th><th>한국어</th></tr>
-{% for id, ter in glosarium.items %}<tr><td>{{ id }}</td><td>{{ ter.0 }}</td><td>{{ ter.1 }}</td><td>{{ ter.2 }}</td></tr>{% endfor %}
-</table></div>
+<div class="tabel-gulir"><table><tr><th>Indonesia</th><th>English</th><th>Русский</th><th>中文</th><th>日本語</th><th>한국어</th></tr>
+{% for id, ter in glosarium.items %}<tr><td>{{ id }}</td><td>{{ ter.3 }}</td><td>{{ ter.4 }}</td><td>{{ ter.0 }}</td><td>{{ ter.1 }}</td><td>{{ ter.2 }}</td></tr>{% endfor %}
+</table></div></div>
 <div class="card"><h2>Aturan gaya</h2>
-<table><tr><th>Bahasa</th><th>Gaya</th><th>Catatan</th></tr>
+<div class="tabel-gulir"><table><tr><th>Bahasa</th><th>Gaya</th><th>Catatan</th></tr>
 {% for k, v in bahasa.items %}<tr><td>{{ v.label }}</td><td>{{ v.gaya }}</td><td class="muted">{{ v.catatan }}</td></tr>{% endfor %}
-</table></div>
+</table></div></div>
 {% endblock %}

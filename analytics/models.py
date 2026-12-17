@@ -1,8 +1,11 @@
 ﻿import json
 from django.db import models
+from django.conf import settings
 
 
 class AnalysisHistory(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="analysis_history")
     judul = models.CharField(max_length=255)
     jumlah_kalimat = models.IntegerField(default=0)
     jumlah_kata = models.IntegerField(default=0)
@@ -28,10 +31,15 @@ class AnalysisHistory(models.Model):
 
 
 class KamusIstilah(models.Model):
-    istilah = models.CharField(max_length=100, unique=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              null=True, blank=True, related_name="kamus_istilah")
+    istilah = models.CharField(max_length=100)
     makna = models.CharField(max_length=255, blank=True)
     kategori = models.CharField(max_length=50, blank=True, default="umum")
     dibuat = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["istilah"]
+        constraints = [
+            models.UniqueConstraint(fields=("owner", "istilah"), name="unik_kamus_pengguna"),
+        ]

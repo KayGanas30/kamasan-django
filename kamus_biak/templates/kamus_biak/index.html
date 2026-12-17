@@ -1,0 +1,147 @@
+{% extends "studio/base.html" %}
+{% block title %}Kamus Bahasa Biak - Kamasan Studio{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h1>Kamus Bahasa Biak</h1>
+  <p class="muted" style="margin-bottom:6px">
+    Bahasa: {{ meta.bahasa|default:"Biak" }} &middot; Versi: {{ meta.versi|default:"-" }}
+    &middot; <b>{{ total }} entri</b>
+  </p>
+  {% if meta.catatan %}<p class="muted" style="margin:0 0 10px">{{ meta.catatan }}</p>{% endif %}
+  <p style="margin:0">
+    <a class="btn btn4" href="/studio/glosarium/">Kembali ke Glosarium</a>
+    <a class="btn btn3" href="/studio/glosarium/terjemah-dokumen/">Terjemah Dokumen</a>
+    {% if kamasan_role != 'reviewer' %}
+    <a class="btn" href="#tambah-istilah">Tambah istilah</a>
+    {% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <h2>Cari istilah</h2>
+  <form method="get" action="/studio/glosarium/kamus-biak/">
+    <div class="form-grid">
+      <div>
+        <label for="cari-kata">Pencarian kata Biak</label>
+        <input id="cari-kata" name="kata" value="{{ kata }}" placeholder="mis. Allah, war, soren">
+      </div>
+      <div>
+        <label for="cari-arti">Pencarian arti Indonesia</label>
+        <input id="cari-arti" name="arti" value="{{ arti }}" placeholder="mis. air, langit, manusia">
+      </div>
+      <div>
+        <label for="filter-kategori">Filter kategori</label>
+        <select id="filter-kategori" name="kategori">
+          <option value="">Semua kategori</option>
+          {% for kode, label in kategori_pilihan %}
+          <option value="{{ kode }}"{% if kategori_terpilih == kode %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="pilih-bahasa">Pilihan bahasa target</label>
+        <select id="pilih-bahasa" name="bahasa">
+          {% for kode, info in bahasa.items %}
+          <option value="{{ kode }}"{% if bahasa_target == kode %} selected{% endif %}>{{ info.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <a class="btn btn4" href="/studio/glosarium/kamus-biak/">Reset</a>
+      <button type="submit">Cari</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Hasil</h2>
+  <p class="muted" style="margin-bottom:8px">
+    Menampilkan {{ jumlah_tampil }} dari {{ total }} entri{% if terpotong %} ({{ jumlah_hasil }} cocok; gunakan pencarian untuk mempersempit){% endif %}.
+    Kolom terjemahan memakai bahasa target: <b>{{ bahasa_label }}</b>.
+  </p>
+  {% if hasil %}
+  <div class="tabel-gulir">
+    <table>
+      <tr>
+        <th>Kata Biak</th>
+        <th>Arti Indonesia</th>
+        <th>Terjemahan {{ bahasa_label }}</th>
+        <th>Kategori</th>
+        <th>Jenis</th>
+        <th>Sumber</th>
+        <th>Validasi</th>
+      </tr>
+      {% for e in hasil %}
+      <tr>
+        <td><b>{{ e.kata_biak }}</b></td>
+        <td>{{ e.arti_id|default:"belum tersedia" }}</td>
+        <td>{% if e.arti_target_kosong %}<span class="warn">belum tersedia</span>{% else %}{{ e.arti_target }}{% endif %}</td>
+        <td>{{ e.kategori|default:"-" }}</td>
+        <td>{{ e.jenis|default:"-" }}</td>
+        <td>{{ e.sumber|default:"-" }}</td>
+        <td>{{ e.status_validasi|default:"-" }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% elif total == 0 %}
+  <p class="warn">Belum ada entri di database. Jalankan <code>python scripts/import_kamus_biak.py</code> untuk mengimpor seed kamus.</p>
+  {% else %}
+  <p class="muted">Tidak ada entri yang cocok dengan pencarian. Coba kata lain atau reset filter.</p>
+  {% endif %}
+</div>
+
+<div class="card" id="tambah-istilah">
+  <h2>Tambah istilah</h2>
+  {% if kamasan_role == 'reviewer' %}
+  <p class="muted">Akun reviewer hanya memiliki akses baca. Penambahan istilah dilakukan oleh penulis, analis, atau pengelola jurnal.</p>
+  {% else %}
+  <p class="muted">Isi kata Biak dan arti Indonesia. Kolom bahasa lain boleh dikosongkan; akan ditampilkan sebagai &ldquo;belum tersedia&rdquo;. Bila kata Biak sudah ada, entrinya diperbarui.</p>
+  <form method="post" action="/studio/glosarium/kamus-biak/tambah/">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div>
+        <label for="tambah-kata">Kata Biak *</label>
+        <input id="tambah-kata" name="kata_biak" required maxlength="150" placeholder="mis. manan">
+      </div>
+      <div>
+        <label for="tambah-arti-id">Arti Indonesia *</label>
+        <input id="tambah-arti-id" name="arti_id" required maxlength="255" placeholder="mis. burung">
+      </div>
+      <div>
+        <label for="tambah-arti-en">Arti Inggris</label>
+        <input id="tambah-arti-en" name="arti_en" maxlength="255" placeholder="opsional">
+      </div>
+      <div>
+        <label for="tambah-arti-nl">Arti Belanda</label>
+        <input id="tambah-arti-nl" name="arti_nl" maxlength="255" placeholder="opsional">
+      </div>
+      <div>
+        <label for="tambah-arti-zh">Arti China</label>
+        <input id="tambah-arti-zh" name="arti_zh" maxlength="255" placeholder="opsional">
+      </div>
+      <div>
+        <label for="tambah-arti-ja">Arti Jepang</label>
+        <input id="tambah-arti-ja" name="arti_ja" maxlength="255" placeholder="opsional">
+      </div>
+      <div>
+        <label for="tambah-kategori">Kategori</label>
+        <select id="tambah-kategori" name="kategori">
+          {% for kode, label in kategori_pilihan %}
+          <option value="{{ kode }}"{% if kategori_terpilih == kode %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="tambah-jenis">Jenis kata</label>
+        <input id="tambah-jenis" name="jenis" maxlength="50" placeholder="mis. benda, kerja, sifat, bilangan, nama tokoh">
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit">Tambah istilah</button></div>
+  </form>
+  {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,83 @@
+﻿{% extends "studio/base.html" %}
+{% block title %}Kelola Pengguna — Kamasan Analytics{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Kelola Pengguna</h1>
+  <p class="muted">Halaman ini hanya untuk superuser. Pengguna biasa tidak dapat menaikkan hak akses sendiri.</p>
+  {% if error %}<p class="bad">{{ error }}</p>{% endif %}
+  {% if temporary_password %}
+    <div class="card"><strong>Sandi sementara — salin dan berikan secara aman, nilai ini hanya ditampilkan sekarang:</strong><p><code>{{ temporary_password }}</code></p><p class="muted">Pengguna wajib menggantinya saat masuk.</p></div>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>Buat akun pengguna</h2>
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="aksi" value="buat">
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<div class="bad">{{ error }}</div>{% endfor %}
+    {% endfor %}
+    <div class="form-actions"><button type="submit">Buat akun</button></div>
+  </form>
+</section>
+<section class="card">
+  <h2>Akun dan tupoksi</h2>
+  <div style="overflow-x:auto"><div class="tabel-gulir"><table>
+    <thead><tr><th>Pengguna</th><th>Status</th><th>Tupoksi</th><th>Aksi</th></tr></thead>
+    <tbody>{% for account in users %}
+      <tr>
+        <td>{{ account.username }}<br><span class="muted">{{ account.email }}</span></td>
+        {% if account.is_superuser %}
+          <td>Superuser</td><td>{{ account.kamasan_profile.get_role_display }}</td><td>Dikelola di akun superuser</td>
+        {% else %}
+          <td>{% if account.is_active %}Aktif{% else %}Nonaktif{% endif %}</td>
+          <td colspan="2">
+            <form method="post" class="form-grid">
+              {% csrf_token %}<input type="hidden" name="aksi" value="ubah"><input type="hidden" name="user_id" value="{{ account.pk }}">
+              <select name="role" aria-label="Tupoksi {{ account.username }}">
+                {% for code,label in roles %}<option value="{{ code }}"{% if account.kamasan_profile.role == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <select name="is_active" aria-label="Status {{ account.username }}">
+                <option value="1"{% if account.is_active %} selected{% endif %}>Aktif</option>
+                <option value="0"{% if not account.is_active %} selected{% endif %}>Nonaktif</option>
+              </select>
+              <button type="submit">Simpan</button>
+            </form>
+            <form method="post" style="display:inline-block">
+              {% csrf_token %}<input type="hidden" name="user_id" value="{{ account.pk }}">
+              <button name="aksi" value="reset" type="submit">Reset sandi sementara</button>
+            </form>
+          </td>
+        {% endif %}
+      </tr>
+    {% empty %}<tr><td colspan="4">Belum ada akun.</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</section>
+<section class="card">
+  <h2>Bagikan data</h2>
+  <p class="muted">Masukkan ID data dari alamat halaman atau daftar data. Data lama tanpa pemilik hanya dapat dibuka setelah dibagikan oleh admin.</p>
+  <form method="post" class="form-grid">
+    {% csrf_token %}<input type="hidden" name="aksi" value="bagikan">
+    <div><label for="share-model">Jenis data</label><select id="share-model" name="model" required>{% for code,label in model_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="share-id">ID data</label><input id="share-id" name="object_id" required></div>
+    <div><label for="share-user">Bagikan kepada</label><select id="share-user" name="recipient" required>{% for recipient in recipients %}<option value="{{ recipient.pk }}">{{ recipient.username }}</option>{% endfor %}</select></div>
+    <div><label for="share-permission">Hak akses</label><select id="share-permission" name="permission"><option value="view">Lihat</option><option value="edit">Lihat dan ubah</option></select></div>
+    <div class="lebar form-actions"><button type="submit">Bagikan data</button></div>
+  </form>
+</section>
+<section class="card">
+  <h2>Akses data yang dibagikan</h2>
+  <div style="overflow-x:auto"><div class="tabel-gulir"><table>
+    <thead><tr><th>Data</th><th>Pengguna</th><th>Akses</th><th>Diberikan oleh</th><th></th></tr></thead>
+    <tbody>{% for grant in grants %}
+      <tr>
+        <td>{{ grant.content_type }} #{{ grant.object_id }}</td><td>{{ grant.user.username }}</td>
+        <td>{{ grant.get_permission_display }}</td><td>{{ grant.granted_by|default:"—" }}</td>
+        <td><form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="cabut"><input type="hidden" name="grant_id" value="{{ grant.pk }}"><button type="submit">Cabut</button></form></td>
+      </tr>
+    {% empty %}<tr><td colspan="5">Belum ada akses berbagi.</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</section>
+{% endblock %}

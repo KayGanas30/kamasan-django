@@ -1,0 +1,27 @@
+{% extends "studio/base.html" %}
+{% block title %}Daftar — Kamasan Analytics{% endblock %}
+{% block content %}
+<section class="card">
+  {% if tutup %}
+  <h1>Pendaftaran Ditutup</h1>
+  <p class="muted">Akun Kamasan hanya dibuat oleh admin utama. Silakan hubungi admin
+    untuk mendapatkan nama pengguna dan sandi sementara.</p>
+  <p><a class="btn btn4" href="/masuk/">Kembali ke halaman masuk</a></p>
+  {% else %}
+  <h1>Buat Akun Kamasan</h1>
+  <p class="muted">Akun baru langsung aktif sebagai pengguna biasa. Pilih tupoksi yang paling sesuai; pilihan ini tidak memberikan hak admin.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="muted">{{ field.help_text|safe }}</div>{% endif %}
+      {% for error in field.errors %}<div class="bad">{{ error }}</div>{% endfor %}
+    {% endfor %}
+    <div class="form-actions"><button type="submit">Daftar dan aktifkan akun</button></div>
+  </form>
+  <p class="muted">Sudah memiliki akun? <a href="/masuk/">Masuk</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}
